@@ -1,0 +1,536 @@
+[
+ {
+  "id": "porridge",
+  "kind": "breakfast",
+  "title": "Porridge with blueberries and walnuts",
+  "dish": "porridge with blueberries and walnuts",
+  "serves": "1 bowl",
+  "time": "10 minutes",
+  "ings": [
+   "50 g rolled oats",
+   "150 ml milk",
+   "150 ml water",
+   "A small pinch of salt",
+   "A handful of blueberries",
+   "A few walnuts"
+  ],
+  "steps": [
+   "Put oats, milk, water and salt in a small pot.",
+   "Bring it to a gentle boil while you stir.",
+   "Turn down the heat and let it bubble softly for about 5 minutes. Stir now and then, so it does not burn.",
+   "Top with blueberries and chopped walnuts."
+  ],
+  "short": "I simmer oats in half milk, half water with a pinch of salt for five minutes. Blueberries and walnuts go on top. I stir, because I have burned it before.",
+  "says": "I have burned it. I ate it anyway. Stirring helps.",
+  "keys": "porridge|oatmeal|havregrød|grød|haferbrei",
+  "contains": "milk, nuts, oats",
+  "safe": "Give small children ground nuts instead of whole ones."
+ },
+ {
+  "id": "skyr",
+  "kind": "breakfast",
+  "title": "Skyr with banana, honey and rye crumble",
+  "dish": "skyr with banana, honey and rye crumble",
+  "serves": "1 bowl",
+  "time": "10 minutes",
+  "ings": [
+   "200 g plain skyr",
+   "1 banana",
+   "1 slice of rye bread",
+   "1 teaspoon brown sugar",
+   "1 teaspoon honey"
+  ],
+  "steps": [
+   "Crumble the rye bread with your fingers.",
+   "Toast the crumbs with the sugar in a dry pan on medium heat for 3 to 4 minutes, until they are crisp. Stir all the time.",
+   "Let them cool on a plate.",
+   "Slice the banana over the skyr, add the honey and finish with the crumble."
+  ],
+  "short": "I toast crumbled rye bread with a little brown sugar in a dry pan until it is crisp. Then skyr, sliced banana, a little honey, and the crumble on top.",
+  "says": "Dessert for breakfast, but with a good excuse.",
+  "keys": "skyr|rye crumble",
+  "contains": "milk, gluten",
+  "safe": "Honey is not for babies under one year."
+ },
+ {
+  "id": "ryeegg",
+  "kind": "breakfast",
+  "title": "Rye bread with egg and tomato",
+  "dish": "rye bread with egg and tomato",
+  "serves": "1 person",
+  "time": "15 minutes",
+  "ings": [
+   "2 slices of rye bread",
+   "1 or 2 eggs",
+   "1 tomato",
+   "Chives, if you have them",
+   "Salt and pepper"
+  ],
+  "steps": [
+   "Put the eggs in boiling water and boil them for 10 minutes.",
+   "Cool them under cold water and peel them.",
+   "Slice egg and tomato and put them on the bread.",
+   "Finish with chives, a little salt and pepper."
+  ],
+  "short": "I boil the eggs for ten minutes, cool them and slice them on rye bread with tomato, chives, a little salt and pepper.",
+  "says": "The eggs come from Earth. They travel better than I do.",
+  "keys": "rye bread with egg|egg and tomato|boiled egg|æggemad",
+  "contains": "eggs, gluten",
+  "safe": ""
+ },
+ {
+  "id": "chia",
+  "kind": "breakfast",
+  "title": "Chia pudding with raspberries",
+  "dish": "chia pudding with raspberries",
+  "serves": "1 bowl",
+  "time": "5 minutes, and 2 hours in the fridge",
+  "ings": [
+   "3 tablespoons chia seeds",
+   "200 ml milk, or a plant drink",
+   "1 teaspoon honey",
+   "A handful of raspberries"
+  ],
+  "steps": [
+   "Stir chia seeds, milk and honey together in a bowl or a jar.",
+   "Wait 10 minutes and stir again, so it does not get lumpy.",
+   "Leave it in the fridge for at least 2 hours, or overnight.",
+   "Top with raspberries."
+  ],
+  "short": "I stir chia seeds with milk and a little honey, stir again after ten minutes and leave it in the fridge overnight. Raspberries on top in the morning.",
+  "says": "It looks like something from Crater Lake.",
+  "keys": "chia",
+  "contains": "milk",
+  "safe": "Let the seeds soak, never eat them dry. Boil frozen raspberries for 1 minute and let them cool. Honey is not for babies under one year."
+ },
+ {
+  "id": "roll",
+  "kind": "after",
+  "title": "A roll with cottage cheese and jam",
+  "dish": "a roll with cottage cheese and jam",
+  "serves": "1 person",
+  "time": "3 minutes",
+  "ings": [
+   "1 bread roll",
+   "2 big spoonfuls of cottage cheese",
+   "1 spoonful of jam"
+  ],
+  "steps": [
+   "Cut the roll in half. Toast it if it is from yesterday.",
+   "Spread the cottage cheese on it.",
+   "Put the jam on top. This order matters to him."
+  ],
+  "short": "I cut a roll in half, toast it if it is from yesterday, and add cottage cheese first and jam on top. It takes three minutes, and I count that as cooking.",
+  "says": "This is hardly a recipe. I still do it wrong sometimes.",
+  "keys": "cottage cheese|roll with",
+  "contains": "milk, gluten",
+  "safe": ""
+ },
+ {
+  "id": "bun",
+  "kind": "after",
+  "title": "Cinnamon buns",
+  "dish": "a cinnamon bun and a glass of milk",
+  "serves": "12 buns",
+  "time": "About 2 hours, mostly waiting",
+  "ings": [
+   "Dough: 250 ml lukewarm milk",
+   "25 g fresh yeast, or 7 g dry yeast",
+   "60 g sugar",
+   "1 teaspoon ground cardamom",
+   "Half a teaspoon of salt",
+   "75 g soft butter",
+   "About 450 g wheat flour",
+   "Filling: 100 g soft butter",
+   "80 g sugar",
+   "1.5 tablespoons cinnamon",
+   "1 egg for brushing"
+  ],
+  "steps": [
+   "Stir the yeast into the lukewarm milk. Add sugar, cardamom, salt and most of the flour, and then the butter.",
+   "Knead for 8 to 10 minutes, until the dough is smooth. Add the rest of the flour only if it is very sticky.",
+   "Cover it and let it rise for 1 hour.",
+   "Mix butter, sugar and cinnamon for the filling.",
+   "Roll the dough out to about 30 x 40 cm, spread the filling on it, roll it up and cut it into 12 pieces.",
+   "Put them on baking paper and let them rise for 30 minutes. Brush with beaten egg.",
+   "Bake them at 200 °C for about 12 minutes, until they are golden."
+  ],
+  "short": "A soft yeast dough with cardamom rises for an hour. I roll it out, add butter, sugar and cinnamon, roll it up, cut it, let it rest again and bake it at 200 °C for about 12 minutes.",
+  "says": "I eat mine with a glass of milk. The baker gets the middle one.",
+  "keys": "cinnamon|kanel|bun",
+  "contains": "milk, gluten, eggs",
+  "safe": ""
+ },
+ {
+  "id": "riceegg",
+  "kind": "after",
+  "title": "Rice with egg and soy sauce",
+  "dish": "rice with egg and soy sauce",
+  "serves": "1 bowl",
+  "time": "20 minutes",
+  "ings": [
+   "75 g rice",
+   "150 ml water",
+   "1 egg",
+   "1 teaspoon oil",
+   "1 tablespoon soy sauce",
+   "1 spring onion"
+  ],
+  "steps": [
+   "Rinse the rice. Boil it with the water under a lid on low heat for about 12 minutes, or as the packet says.",
+   "Turn off the heat and let it stand for 5 minutes with the lid on.",
+   "Fry the egg in the oil on both sides, until white and yolk are firm.",
+   "Put the egg on the rice, add the soy sauce and the chopped spring onion."
+  ],
+  "short": "I boil rice, fry an egg on both sides and put it on top with soy sauce and chopped spring onion. One bowl, one spoon, no washing up to speak of.",
+  "says": "One bowl. One spoon. A very small kitchen.",
+  "keys": "rice with egg|egg and soy|soy sauce",
+  "contains": "eggs, soy, gluten",
+  "safe": "Put leftover rice in the fridge within an hour, eat it the next day, and heat it until it steams."
+ },
+ {
+  "id": "smoothie",
+  "kind": "after",
+  "title": "Spinach and mango smoothie",
+  "dish": "a spinach and mango smoothie",
+  "serves": "1 big glass",
+  "time": "5 minutes",
+  "ings": [
+   "A handful of fresh spinach",
+   "150 g frozen mango",
+   "Half a banana",
+   "100 g plain yoghurt",
+   "150 ml water"
+  ],
+  "steps": [
+   "Rinse the spinach.",
+   "Put everything in a blender, with the spinach at the bottom.",
+   "Blend until it is completely smooth. Add a little more water if it is too thick."
+  ],
+  "short": "I blend a handful of spinach with frozen mango, half a banana, yoghurt and some water. The spinach goes in first, or it swims on top.",
+  "says": "It is green, and it tastes of mango. Nobody has to know.",
+  "keys": "smoothie",
+  "contains": "milk",
+  "safe": ""
+ },
+ {
+  "id": "pasta",
+  "kind": "dinner",
+  "title": "Pasta with tomato and lentils",
+  "dish": "pasta with tomato and lentils",
+  "serves": "4 people",
+  "time": "35 minutes",
+  "ings": [
+   "1 onion",
+   "2 cloves of garlic",
+   "2 carrots",
+   "2 tablespoons olive oil",
+   "2 tablespoons tomato paste",
+   "200 g dried red lentils",
+   "2 tins of chopped tomatoes (400 g each)",
+   "400 ml water",
+   "1 teaspoon dried oregano",
+   "350 g pasta",
+   "Salt and pepper"
+  ],
+  "steps": [
+   "Chop onion, garlic and carrots finely and fry them softly in the oil for 5 minutes.",
+   "Stir in the tomato paste, and then the rinsed lentils, tomatoes, water and oregano.",
+   "Let it simmer for about 20 minutes, until the lentils are soft. Stir now and then.",
+   "Boil the pasta as the packet says.",
+   "Season the sauce with salt and pepper and mix it with the pasta."
+  ],
+  "short": "I fry onion, garlic and carrot, add red lentils, tinned tomatoes, water and oregano, and let it simmer for 20 minutes. Then I mix it with pasta.",
+  "says": "I make a big pot, and it is somehow always gone.",
+  "keys": "pasta|spaghetti",
+  "contains": "gluten",
+  "safe": "Cool what is left quickly, keep it in the fridge, and heat it until it steams all the way through."
+ },
+ {
+  "id": "salmon",
+  "kind": "dinner",
+  "title": "Salmon with potatoes and kale",
+  "dish": "salmon with potatoes and kale",
+  "serves": "2 people",
+  "time": "50 minutes",
+  "ings": [
+   "500 g small potatoes",
+   "2 pieces of salmon",
+   "150 g kale",
+   "2 tablespoons olive oil",
+   "Half a lemon",
+   "Salt and pepper"
+  ],
+  "steps": [
+   "Heat the oven to 200 °C. Halve the potatoes and turn them in half of the oil and a little salt.",
+   "Roast them on a tray for 25 minutes.",
+   "Rinse the kale, tear the leaves off the stalks and turn them in the rest of the oil.",
+   "Put the salmon on the tray and roast it for 7 minutes. Add the kale around it and roast for about 7 minutes more.",
+   "The salmon is done when it flakes easily. Finish with lemon, salt and pepper."
+  ],
+  "short": "Everything goes on one tray at 200 °C. Potatoes first, then the salmon, and kale for the last seven minutes, so it gets crisp. Lemon at the end.",
+  "says": "One tray. The kale is from my garden, the salmon is not.",
+  "keys": "salmon|laks|kale",
+  "contains": "fish",
+  "safe": "Fish should be 70 °C in the thickest part."
+ },
+ {
+  "id": "chicken",
+  "kind": "dinner",
+  "title": "Chicken with rice and broccoli",
+  "dish": "chicken with rice and broccoli",
+  "serves": "2 people",
+  "time": "30 minutes",
+  "ings": [
+   "150 g rice",
+   "300 ml water",
+   "300 g chicken breast",
+   "1 broccoli",
+   "1 clove of garlic",
+   "A small piece of fresh ginger",
+   "1 tablespoon oil",
+   "2 tablespoons soy sauce",
+   "1 teaspoon honey"
+  ],
+  "steps": [
+   "Boil the rice with the water under a lid on low heat for about 12 minutes. Let it stand for 5 minutes.",
+   "Cut the broccoli into small pieces and boil them for 3 minutes.",
+   "Cut the chicken into strips. Wash hands, knife and board right after.",
+   "Fry the chicken in the oil on high heat for 6 to 8 minutes, until no piece is pink inside.",
+   "Add chopped garlic and ginger, broccoli, soy sauce and honey, and let it fry for 1 more minute.",
+   "Serve it with the rice."
+  ],
+  "short": "I fry strips of chicken until they are cooked all the way through, add garlic, ginger, boiled broccoli, soy sauce and a little honey, and serve it with rice.",
+  "says": "The broccoli is from the garden. We were close.",
+  "keys": "chicken|kylling|broccoli",
+  "contains": "soy, gluten",
+  "safe": "Chicken must be at least 75 °C inside. Don’t rinse it, that only spreads bacteria. Honey is not for babies under one year."
+ },
+ {
+  "id": "chili",
+  "kind": "dinner",
+  "title": "Chili with beans and cocoa",
+  "dish": "chili with beans and cocoa",
+  "serves": "4 people",
+  "time": "45 minutes",
+  "ings": [
+   "1 onion",
+   "2 cloves of garlic",
+   "1 red pepper",
+   "2 tablespoons oil",
+   "1 teaspoon ground cumin",
+   "1 teaspoon paprika",
+   "A little mild chili",
+   "2 tins of beans, for example kidney beans and black beans",
+   "2 tins of chopped tomatoes (400 g each)",
+   "1 tablespoon unsweetened cocoa",
+   "Salt",
+   "300 g rice"
+  ],
+  "steps": [
+   "Chop onion, garlic and pepper and fry them softly in the oil for 5 minutes.",
+   "Add cumin, paprika and chili and fry for 1 minute.",
+   "Add the tomatoes, the drained and rinsed beans and the cocoa.",
+   "Let it simmer for 30 minutes. Stir now and then.",
+   "Boil the rice in the meantime. Season the chili with salt."
+  ],
+  "short": "I fry onion, garlic, pepper and spices, add tomatoes, tinned beans and one spoon of cocoa, and let it simmer for half an hour. The cocoa makes it deep and dark, like space.",
+  "says": "The cocoa is not a mistake. The first time it was.",
+  "keys": "chil+i|beans and cocoa",
+  "contains": "",
+  "safe": "Use tinned beans. Dried kidney beans must be soaked and boiled hard first, or they can make you ill. Cool what is left quickly, keep it in the fridge, and heat it until it steams all the way through."
+ },
+ {
+  "id": "beet",
+  "kind": "dinner",
+  "title": "Beetroot patties with feta",
+  "dish": "beetroot patties with feta",
+  "serves": "4 people, about 12 patties",
+  "time": "45 minutes",
+  "ings": [
+   "400 g raw beetroot",
+   "1 small onion",
+   "100 g rolled oats",
+   "2 eggs",
+   "150 g feta",
+   "A handful of parsley",
+   "2 tablespoons oil",
+   "Salt and pepper"
+  ],
+  "steps": [
+   "Peel the beetroot and grate it. Wear an apron.",
+   "Grate the onion and mix it with beetroot, oats, eggs, crumbled feta, chopped parsley, a little salt and pepper.",
+   "Let it rest for 15 minutes, so it holds together.",
+   "Form 12 flat patties and fry them in the oil on medium heat for 4 to 5 minutes on each side, until they are firm all the way through.",
+   "He eats them with potatoes or bread and a salad."
+  ],
+  "short": "I grate beetroot and onion, mix them with oats, eggs, feta and parsley, let it rest and fry small flat patties for about five minutes on each side.",
+  "says": "Everything turns pink. The kitchen too. Me too.",
+  "keys": "beet|rødbede",
+  "contains": "eggs, milk, oats",
+  "safe": ""
+ },
+ {
+  "id": "bars",
+  "kind": "baking",
+  "title": "Moon rock energy bars",
+  "dish": "",
+  "serves": "12 bars",
+  "time": "35 minutes",
+  "ings": [
+   "250 g soft dates without stones",
+   "200 g rolled oats",
+   "3 tablespoons water",
+   "Half a teaspoon of salt"
+  ],
+  "steps": [
+   "Pour hot water over the dates, wait 10 minutes and drain them.",
+   "Blend or mash them with the 3 tablespoons of water to a thick paste.",
+   "Mix in oats and salt with a spoon, or with your hands.",
+   "Press it firmly into a dish of about 20 x 20 cm with baking paper.",
+   "Bake at 175 °C for about 15 minutes.",
+   "Let it cool completely before you cut it, or it falls apart."
+  ],
+  "short": "I soak dates, mash them, mix them with oats and a little salt, press it all into a dish and bake it at 175 °C for 15 minutes. Then the hard part: waiting until it is cold.",
+  "says": "They look like moon rocks and taste better.",
+  "keys": "energy bar|\\bbars?\\b|date bar|energibar",
+  "contains": "oats",
+  "safe": "Check the dates for stones."
+ },
+ {
+  "id": "ryebread",
+  "kind": "baking",
+  "title": "Rye bread",
+  "dish": "",
+  "serves": "1 loaf",
+  "time": "About 3.5 hours, mostly waiting",
+  "ings": [
+   "650 ml lukewarm water",
+   "25 g fresh yeast, or 7 g dry yeast",
+   "1 tablespoon honey or syrup",
+   "1 tablespoon salt",
+   "500 g wholegrain rye flour",
+   "200 g wheat flour",
+   "100 g sunflower seeds",
+   "A little oil for the tin"
+  ],
+  "steps": [
+   "Stir the yeast into the water, and add honey and salt.",
+   "Add flour and seeds and stir well with a strong spoon. The dough is wet and sticky, and it should be.",
+   "Cover it and let it rise for 1.5 hours.",
+   "Put it in an oiled bread tin of about 2 litres and smooth the top with a wet spoon. Let it rise for 45 minutes.",
+   "Bake at 180 °C for about 75 minutes, low in the oven.",
+   "Take it out of the tin and let it cool completely before you cut it."
+  ],
+  "short": "I stir rye flour, some wheat flour, sunflower seeds, yeast, water and salt to a sticky dough. It rises twice, bakes at 180 °C for about 75 minutes and must be cold before I cut it.",
+  "says": "My first one was a doorstop. It is still a good doorstop.",
+  "keys": "rye bread|rugbrød|roggenbrot|bake bread|your bread",
+  "contains": "gluten",
+  "safe": "Honey is not for babies under one year. Syrup works just as well."
+ },
+ {
+  "id": "soup",
+  "kind": "baking",
+  "title": "Lentil soup for three days",
+  "dish": "",
+  "serves": "4 people",
+  "time": "35 minutes",
+  "ings": [
+   "1 onion",
+   "2 cloves of garlic",
+   "3 carrots",
+   "1 tablespoon oil",
+   "1 teaspoon ground cumin",
+   "250 g dried red lentils",
+   "1.2 litres vegetable stock",
+   "Half a lemon",
+   "Salt and pepper"
+  ],
+  "steps": [
+   "Chop onion, garlic and carrots and fry them softly in the oil for 5 minutes.",
+   "Add the cumin and fry for 1 minute.",
+   "Add rinsed lentils and stock, and let it simmer for 20 minutes, until everything is soft.",
+   "Blend it, or leave it as it is. Season with lemon, salt and pepper."
+  ],
+  "short": "I fry onion, garlic and carrots with cumin, add red lentils and stock, simmer it for 20 minutes and blend it with a little lemon. It lasts three days, or until tomorrow.",
+  "says": "Soup for three days. It will last until tomorrow.",
+  "keys": "soup|suppe|lentils?",
+  "contains": "check the stock for celery",
+  "safe": "Cool what is left quickly, keep it in the fridge, and heat it until it steams all the way through."
+ },
+ {
+  "id": "pancakes",
+  "kind": "baking",
+  "title": "Pancakes",
+  "dish": "",
+  "serves": "About 10",
+  "time": "45 minutes",
+  "ings": [
+   "3 eggs",
+   "600 ml milk",
+   "250 g wheat flour",
+   "1 tablespoon sugar",
+   "Half a teaspoon of salt",
+   "25 g melted butter, and a little for the pan"
+  ],
+  "steps": [
+   "Whisk flour, sugar and salt with half of the milk, until it is smooth.",
+   "Whisk in the rest of the milk, the eggs and the melted butter.",
+   "Let it rest for 20 minutes.",
+   "Fry thin pancakes in a little butter on medium heat, 1 to 2 minutes on each side."
+  ],
+  "short": "I whisk flour, milk, eggs, a little sugar, salt and melted butter, let it rest for 20 minutes and fry thin pancakes. The first one never works. That is normal.",
+  "says": "The first one is always for the garden.",
+  "keys": "pancake|pandekage|crêpe|pfannkuchen",
+  "contains": "eggs, milk, gluten",
+  "safe": ""
+ },
+ {
+  "id": "bottle",
+  "kind": "drink",
+  "title": "What is in his bike bottle",
+  "dish": "",
+  "serves": "1 big bottle",
+  "time": "2 minutes",
+  "ings": [
+   "300 ml orange juice",
+   "400 ml cold water",
+   "A tiny pinch of salt"
+  ],
+  "steps": [
+   "Pour juice, water and salt into a clean bottle.",
+   "Close the lid. Check the lid. Then shake it.",
+   "Wash the bottle the same day."
+  ],
+  "short": "On longer rides my bottle has orange juice, a bit more water than juice and a tiny pinch of salt. On short ones it is just water. I shake it, after I check the lid.",
+  "says": "On short rides it is just water. Water is also a recipe.",
+  "keys": "bottle|sports? drink|energy drink|on the bike.{0,20}drink|drink.{0,25}(bike|ride|train)",
+  "contains": "",
+  "safe": "Make it fresh every day."
+ },
+ {
+  "id": "cocoa",
+  "kind": "drink",
+  "title": "Hot cocoa",
+  "dish": "",
+  "serves": "1 mug",
+  "time": "7 minutes",
+  "ings": [
+   "250 ml milk",
+   "1 tablespoon unsweetened cocoa",
+   "2 teaspoons sugar",
+   "A tiny pinch of salt"
+  ],
+  "steps": [
+   "Mix cocoa, sugar and salt with a little of the milk to a smooth paste.",
+   "Heat the rest of the milk in a pot, but don’t let it boil.",
+   "Whisk in the paste until it is smooth and hot.",
+   "Let it cool a little before you drink it."
+  ],
+  "short": "I stir cocoa, a little sugar and a pinch of salt with a splash of milk, and whisk it into hot milk. It must not boil over. I know that now.",
+  "says": "For the evenings with the telescope.",
+  "keys": "cocoa|kakao|hot chocolate|varm chokolade",
+  "contains": "milk",
+  "safe": ""
+ }
+]
