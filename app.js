@@ -50,7 +50,7 @@
   const fallback = t => { if (pre(now())) return 'I just landed. Give me a minute to find the lake. What sport do you do?'; const f = FALL.find(f => f[0].test(t)); return f ? f[1](now()) : pick(['I will think about that on the bike. ' + Brain.ask(now().n), 'Hm. Ask me again after food.', 'That is going in the diary.']); };
   let busy = false;
   $('say').onsubmit = async e => {
-    e.preventDefault(); const t = $('msg').value.trim(); if (!t || busy) return; $('msg').value = '';
+    e.preventDefault(); const t = $('msg').value.trim(); if (!t || busy) return; $('msg').value = ''; bubPri = 0;
     const care = Brain.safe(t); if (care) { say(care.text, 45, 5); return; } /* aldrig vitser, aldrig gemt */
     const s = now(), gr = Brain.gear(s.n), pg = Brain.progress(s.n), nr = upcoming(s); let svar = '';
     if (sample) {
