@@ -1,9 +1,300 @@
-{"updated":"2026-12-29","items":[
-{"id":"roth-2027","type":"race","name":"Challenge Roth","fact":"It draws triathletes from more than 100 nations.","tags":["triathlon"],"date":"2027-07-04","where":"Roth, Germany","source":"https://www.challenge-roth.com/en/news-area/der-termin-fur-den-datev-challenge-roth-2027-steht-fest-kopie.html","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"norseman-2027","type":"race","name":"Norseman Xtreme Triathlon","fact":"About 250 athletes stand on the start line.","tags":["triathlon"],"date":"2027-08-07","where":"Eidfjord, Norway","source":"https://www.nxtri.com/registration-slots","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"kitzbuhel-2027","type":"race","name":"the Europe Triathlon Championships","fact":"They last three days, from 11 to 13 June.","tags":["triathlon"],"date":"2027-06-11","where":"Kitzbühel, Austria","source":"https://triathlon.org/news/europe-triathlon-announces-2027-championship-calendar","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"canyon-speedmax-2026","type":"bike","name":"Canyon Speedmax","fact":"It has a tool pouch hidden down by the bottom bracket.","tags":["bikes","triathlon"],"source":"https://media-centre.canyon.com/en-INT/267363-pure-personal-pure-cycling-new-canyon-speedmax-enables-every-triathlete-to-achieve-their-full-aerodynamic-potential/","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"asics-novablast-6","type":"shoe","name":"Asics Novablast 6","fact":"It came out in the summer of 2026.","tags":["running shoes"],"source":"https://corp.asics.com/en/press/article/the-new-novablasttm-6-shoe-is-here-delivering-more-energy-for-body-and-mind","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"roth-2028-date","type":"news","name":"Challenge Roth 2028","fact":"Challenge Roth already has a date for 2028: Sunday 2 July.","tags":["triathlon"],"source":"https://endurance.biz/2026/industry-news/date-for-datev-challenge-roth-2028-confirmed-following-collaboration-with-ironman/","checked":"2026-12-29","from":"2027-01-06"},
-{"id":"europe-champs-2027","type":"news","name":"Europe Triathlon calendar 2027","fact":"The sprint championships for Europe are in Ceuta, Spain, in October 2027.","tags":["triathlon"],"source":"https://triathlon.org/news/europe-triathlon-announces-2027-championship-calendar","checked":"2026-12-29","from":"2027-01-06"}
-]}
+{
+ "updated": "2026-12-29",
+ "items": [
+  {
+   "id": "elwood-2027",
+   "type": "race",
+   "name": "2XU Triathlon Series, Race 4",
+   "fact": "The sprint is 750 m swim, 20 km bike and 5 km run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-02-28",
+   "where": "Elwood, Melbourne, Australia",
+   "dist": "sprint",
+   "legs": {
+    "swim": 0.75,
+    "bike": 20,
+    "run": 5
+   },
+   "start": "2027-02-27T22:10:00Z",
+   "source": "https://www.2xutriathlonseries.com.au/race-4/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "oro-valley-2027",
+   "type": "race",
+   "name": "Cal Tri Oro Valley",
+   "fact": "It has a sprint and an intermediate distance.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-03-13",
+   "where": "Oro Valley, Arizona, USA",
+   "dist": "sprint",
+   "start": "2027-03-13T15:00:00Z",
+   "source": "https://runsignup.com/Race/AZ/OroVallley/ovspringtri",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "st-kilda-2027",
+   "type": "race",
+   "name": "2XU Triathlon Series, Race 5",
+   "fact": "The sprint is 750 m swim, 26.7 km bike and 5 km run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-04-11",
+   "where": "St Kilda, Melbourne, Australia",
+   "dist": "sprint",
+   "legs": {
+    "swim": 0.75,
+    "bike": 26.7,
+    "run": 5
+   },
+   "start": "2027-04-10T23:20:00Z",
+   "source": "https://www.2xutriathlonseries.com.au/race-5/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "st-anthonys-sprint-2027",
+   "type": "race",
+   "name": "St. Anthony's Triathlon",
+   "fact": "The sprint is 750 m swim, 18 km bike and 5 km run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-04-25",
+   "where": "St. Petersburg, Florida, USA",
+   "dist": "sprint",
+   "legs": {
+    "swim": 0.75,
+    "bike": 18,
+    "run": 5
+   },
+   "start": "2027-04-25T12:45:00Z",
+   "source": "https://runsignup.com/Race/Info/FL/SAINTPETERSBURG/StAnthonys",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "st-anthonys-olympic-2027",
+   "type": "race",
+   "name": "St. Anthony's Triathlon",
+   "fact": "The Olympic distance is 1.5 km swim, 40 km bike and 10 km run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-04-25",
+   "where": "St. Petersburg, Florida, USA",
+   "dist": "olympic",
+   "legs": {
+    "swim": 1.5,
+    "bike": 40,
+    "run": 10
+   },
+   "start": "2027-04-25T10:50:00Z",
+   "source": "https://runsignup.com/Race/Info/FL/SAINTPETERSBURG/StAnthonys",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "san-diego-2027",
+   "type": "race",
+   "name": "Spring Sprint Triathlon",
+   "fact": "It has a calm bay swim and a flat bike course.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-05-02",
+   "where": "San Diego, California, USA",
+   "dist": "sprint",
+   "source": "https://runsignup.com/Race/CA/SanDiego/SpringSprintTriathlonSanDiegoTriSeries5K",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "blenheim-2027",
+   "type": "race",
+   "name": "Supertri Blenheim Palace",
+   "fact": "The race goes around a palace.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-06-05",
+   "where": "Oxfordshire, England",
+   "dist": "sprint",
+   "legs": {
+    "swim": 0.75,
+    "bike": 19.8,
+    "run": 5.4
+   },
+   "start": "2027-06-05T08:15:00Z",
+   "source": "https://supertri.com/blenheim-palace-triathlon/sprint/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "walchsee-2027",
+   "type": "race",
+   "name": "Challenge Kaiserwinkl-Walchsee",
+   "fact": "It is in Austria, and it has an aquabike for people who would rather not run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-06-27",
+   "where": "Walchsee, Austria",
+   "dist": "half",
+   "source": "https://challengefamily.com/races/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "roth-2027",
+   "type": "race",
+   "name": "Challenge Roth",
+   "fact": "It draws triathletes from more than 100 nations.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-07-04",
+   "where": "Roth, Germany",
+   "dist": "full",
+   "source": "https://www.challenge-roth.com/en/news-area/der-termin-fur-den-datev-challenge-roth-2027-steht-fest-kopie.html",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "munich-2027",
+   "type": "race",
+   "name": "Munich Triathlon",
+   "fact": "The Olympic distance is 1.5 km swim, 40 km bike and 10 km run.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-07-25",
+   "where": "Olympiapark, Munich, Germany",
+   "dist": "olympic",
+   "legs": {
+    "swim": 1.5,
+    "bike": 40,
+    "run": 10
+   },
+   "source": "https://www.olympiapark.de/en/events/munich-triathlon-2027-n6124",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "norseman-2027",
+   "type": "race",
+   "name": "Norseman Xtreme Triathlon",
+   "fact": "About 250 athletes stand on the start line.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-08-07",
+   "where": "Eidfjord, Norway",
+   "dist": "full",
+   "source": "https://www.nxtri.com/registration-slots",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "almere-2027",
+   "type": "race",
+   "name": "Challenge Almere-Amsterdam",
+   "fact": "You can choose between a middle and a long distance.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-09-11",
+   "where": "Almere, Netherlands",
+   "dist": "half",
+   "source": "https://challengefamily.com/races/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "vieux-boucau-2027",
+   "type": "race",
+   "name": "Challenge Vieux Boucau",
+   "fact": "It has a sprint, a standard distance and a longer one.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-10-02",
+   "where": "Vieux-Boucau-les-Bains, France",
+   "dist": "olympic",
+   "source": "https://challengefamily.com/races/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "peguera-2027",
+   "type": "race",
+   "name": "Challenge Peguera-Mallorca",
+   "fact": "It has a run for kids as well.",
+   "tags": [
+    "triathlon"
+   ],
+   "date": "2027-10-16",
+   "where": "Peguera, Mallorca, Spain",
+   "dist": "half",
+   "source": "https://challengefamily.com/races/",
+   "checked": "2026-12-29",
+   "from": "2026-12-30"
+  },
+  {
+   "id": "canyon-speedmax-2026",
+   "type": "bike",
+   "name": "Canyon Speedmax",
+   "fact": "It has a tool pouch hidden down by the bottom bracket.",
+   "tags": [
+    "bikes",
+    "triathlon"
+   ],
+   "source": "https://media-centre.canyon.com/en-INT/267363-pure-personal-pure-cycling-new-canyon-speedmax-enables-every-triathlete-to-achieve-their-full-aerodynamic-potential/",
+   "checked": "2026-12-29",
+   "from": "2027-01-06"
+  },
+  {
+   "id": "asics-novablast-6",
+   "type": "shoe",
+   "name": "Asics Novablast 6",
+   "fact": "It came out in the summer of 2026.",
+   "tags": [
+    "running shoes"
+   ],
+   "source": "https://corp.asics.com/en/press/article/the-new-novablasttm-6-shoe-is-here-delivering-more-energy-for-body-and-mind",
+   "checked": "2026-12-29",
+   "from": "2027-01-06"
+  },
+  {
+   "id": "roth-2028-date",
+   "type": "news",
+   "name": "Challenge Roth 2028",
+   "fact": "Challenge Roth already has a date for 2028: Sunday 2 July.",
+   "tags": [
+    "triathlon"
+   ],
+   "source": "https://endurance.biz/2026/industry-news/date-for-datev-challenge-roth-2028-confirmed-following-collaboration-with-ironman/",
+   "checked": "2026-12-29",
+   "from": "2027-01-06"
+  },
+  {
+   "id": "europe-champs-2027",
+   "type": "news",
+   "name": "Europe Triathlon calendar 2027",
+   "fact": "The sprint championships for Europe are in Ceuta, Spain, in October 2027.",
+   "tags": [
+    "triathlon"
+   ],
+   "source": "https://triathlon.org/news/europe-triathlon-announces-2027-championship-calendar",
+   "checked": "2026-12-29",
+   "from": "2027-01-06"
+  }
+ ]
+}
