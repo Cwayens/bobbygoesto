@@ -7,7 +7,7 @@
   "assets": { "directory": ".", "run_worker_first": ["/entries", "/entries/*", "/plans", "/carbs", "/chat", "/admin", "/admin/*"] },
   "triggers": { "crons": ["17 3 * * *"] },
   "ai": { "binding": "AI" },
-  "d1_databases": [{ "binding": "DB", "database_name": "bobbygoesto" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "bobbygoesto", "database_id": "1f7e116e-a6bf-4dea-8551-700d7711e6f0" }],
   "vars": { "ORIGINS": "https://bobbygoesto.com,https://www.bobbygoesto.com" },
   "observability": { "enabled": false }
 }
