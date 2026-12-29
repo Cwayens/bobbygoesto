@@ -446,7 +446,7 @@ const Brain = (() => {
     return HE.filter(h => h.n <= n && !(h.offAt && h.offAt <= start(n))).pop() || null;
   }
   const CN = { zen: 'meditating on a little hill', coffee: 'eating at the camp kitchen', swim: 'swimming near the race camp', bike: 'on an easy ride', run: 'on an easy run', fix: 'putting the bike together', mail: 'reading the notice board', stars: 'looking up at the moon', shoes: 'checking his shoes', explore: 'exploring' }, CP = { sleep: 'his tent', nap: 'his tent', zen: 'a quiet hill', coffee: 'the camp kitchen', swim: 'the water', bike: 'the road', run: 'the path', fix: 'the bike stand', mail: 'the notice board', stretch: 'the grass', diary: 'the camping table', study: 'the camping table', shoes: 'his shoes', stars: 'his folding chair', explore: 'have a look around', travel: 'the moon' };
-  const label = (k, c) => c && CN[k] || NAMES[k], place = (k, c) => c && CP[k] || PLACE[k];
+  const label = (k, c) => c && CN[k] || NAMES[k], place = (k, c) => c && CP[k] || (k === 'cook' ? 'the kitchen' : PLACE[k]);
   return { DAY, FIRST, dayNo, moment, trip, trips, camp, progress, world, size, around: n => round(size(n)), doing, hero, approach, setReal, likes, nextRace, ask, safe, claim, feel, WORDS, setIdeas, setFuel, dayOf, ideaDay, DOES: Object.keys(IDO), BUILDS: CAT.map(x => [x.id, x.t]), dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Brain;
