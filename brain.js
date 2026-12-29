@@ -98,7 +98,7 @@ const Brain = (() => {
     return x.type === 'race' ? `Looked at a race on Earth: ${x.name}${x.where ? ', ' + x.where : ''}. ${x.fact} It is ${x.away} of my days away. I am only looking. For now.` : x.type === 'news' ? `News from Earth: ${x.fact}` : `Spent a while looking at the ${x.name}. ${x.fact} I didn’t buy anything. I just looked, for a long time.`;
   }
   /* Et tilbageslag er mere sandsynligt, når han har været træt */
-  const back = w => { if (w < 3) return null; sim(w); for (let i = -3; i < 10; i++) if (raceOn(w * 7 + i)) return null; const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 3 + Math.floor(r() * 2) } : null; };
+  const back = w => { if (w < 3) return null; sim(w); for (let i = -3; i < 10; i++) if (raceOn(w * 7 + i)) return null; const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 4 + Math.floor(r() * 2) } : null; };
   const approach = n => { const w = Math.floor(Math.max(0, n) / 7), i = Math.floor(w / BL); sim(i * BL); const V = b => ({ day: b.from * 7, key: b.k, title: TRY[b.k].t, why: TRY[b.k].why, worked: b.ratio == null ? null : b.good, result: b.ratio == null ? '' : b.good ? TRY[b.k].ok : TRY[b.k].no }); return { now: { ...V(BLK[i]), worked: null, result: '' }, past: BLK.slice(0, i).map(V).reverse(), habits: HAB.filter(h => h.from <= i * BL).map(h => TRY[h.k].t), tired: BLK[i].tired, ill: BLK[i].ill }; };
   const RACE = { sprint: { n: 'sprint', f: .5, l: .55, at: 9 }, olympic: { n: 'Olympic distance', f: 1, l: 1, at: 9 }, half: { n: 'half distance', f: 2.12, l: 1.12, at: 9 }, full: { n: 'full distance', f: 4.4, l: 1.7, at: 6 } };
   /* Kun løb, der findes i virkeligheden (real.json). Han vælger selv ét i god tid, når det passer til hans niveau, og rejser til det på den rigtige dato. */
@@ -219,6 +219,22 @@ const Brain = (() => {
   /* Et spørgsmål til dem, der kigger forbi */
   const ASK = ['What made you start doing this?', 'What do you eat before a long ride?', 'Do you count laps, or do you just hope?', 'How many pairs of running shoes is normal? Asking for me.', 'What do you think about in the last kilometre?', 'Pool or open water?', 'What is the best training advice you ever got?', 'Which race should I dream about?', 'What do you do on a rest day?', 'What is your bike called?', 'What is your favourite snack after training?', 'What is the best thing about a rest day?', 'What song gets stuck in your head when you run?', 'What went wrong in your first race?', 'What is your proudest result? It doesn’t have to be a fast one.', 'Swim, bike or run, if you could only keep one?', 'Who do you train with?', 'What are you training for right now?'];
   const ask = n => ASK[((Math.max(0, n) * 7) % ASK.length + ASK.length + Math.floor(Math.max(0, n) / ASK.length)) % ASK.length];
+  /* Flere måder at sige det på. Rækkefølgen går på skift, så en linje ikke kommer igen med det samme. */
+  const MORE = {
+    open: ['The alarm and I woke up at the same time. We were both surprised.', 'Had breakfast with the window open. Then I remembered where I live.', 'Put my socks on the wrong feet. It is possible, I promise.', 'It was so quiet this morning that I could hear the oats.', 'Opened one eye. Then the other. Then I negotiated for a while.', 'The flag was hanging completely still. No wind, no excuses.', 'Dreamed that I missed a race because I couldn’t find a pen.', 'Made the bed. It is a small moon, so people would notice.'],
+    lab: ['Ran on the treadmill in the Engine Room and looked at graphs. I liked the green one.', 'The Engine Room says I am a little fitter than last week. I asked it to say it again.', 'Tested myself in the Engine Room. The machine beeped politely.'],
+    fix: ['Spent the afternoon looking for a noise in the bike. It was my water bottle.', 'Cleaned the chain. It is silver. I had forgotten.', 'Changed a tyre in the workshop, and it only took two tries and one long look.', 'There was one screw left over again. I put it with the others.'],
+    mail: ['The mailbox was empty, but I got to look forward to it on the way there.', 'Checked the mailbox twice, in case the first time was a mistake.', 'Wrote a letter to myself, so there is something to look forward to.'],
+    stretch: ['Stretched and made sounds I am not proud of.', 'Stretched. My toes and I are getting closer.', 'Lay on the mat for a while and called it mobility.'],
+    nap: ['Took a twenty-minute nap. It lasted an hour and a half.', 'Slept in the middle of the day like a professional. That part I can already do.', 'Took a nap and woke up without knowing which planet I was on. Fair question.'],
+    garden: ['Watered the broccoli and told it about my day.', 'The kale is taller than my knee. I am proud, but I try not to show it.', 'Planted peas in a straight line. They have started to disagree.'],
+    cook: ['Made energy bars from dates and oats. They look like moon rocks and taste better.', 'Baked rye bread. It could also be used as a doorstop.', 'Made soup for three days. It will last until tomorrow.', 'Tried a new pancake recipe. The first one is always for the garden.'],
+    shoes: ['Spent an hour at the shoe wall. Bought nothing. I think.', 'Took my shoes for a walk past the shoe wall. They looked nervous.', 'Brushed the dust off my shoes. There is a colour under there.'],
+    dinner: ['Had {f} for dinner.', 'Dinner: {f}. I went back for seconds.', 'Made {f}. Half is for tomorrow, if it survives the evening.', 'Tonight it was {f}. I ate slowly, for once.', 'Cooked {f} and set the table properly, for one.'],
+    dust: ['The stardust got into everything, including the chain.', 'Stardust again. I swept the porch, and then it was tomorrow’s dust.'], meteor: ['Shooting stars all day. I wished for new legs.', 'So many shooting stars that I ran out of wishes and started again.'], sol: ['The solar storm confused my watch. Apparently I ran at 400 km/h.', 'Solar storm. The radio only played one long note. I hummed along.'],
+    end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.', 'On Earth, five hours went by today. Here it was a whole day. I got more done than you, but I also ate more.', 'Almost five of my days fit into one of yours. That is a lot of breakfasts.', 'If you read this, say hello in the guest book. I check it more often than I admit.', 'The lamp is off, and I am writing this last line by feel.', 'Tomorrow I will do it a little better, or at least again.', 'Earth is very bright tonight. Somebody left the lights on.'] };
+  const TRAIN = { swim: ['Swam {d} and only drank a little of it by accident.', '{d} in the lake. I counted strokes until I lost count, and then I guessed.', 'Swam {d}. The buoy and I are on first-name terms now.', '{d} of swimming. Long strokes, quiet water, one confused thought about soup.'], bike: ['Rode {d} with the wind at my back, and it was nice enough to stay there.', '{d} on the Moon Road. I sang on the way out and saved my breath on the way home.', 'Rode {d}. Waved at my own tracks from yesterday.', '{d} on the bike, and I remembered the snack this time.'], run: ['Ran {d}. The first part was stiff, the middle was good, and the end was the end.', '{d} on the track. I tried to land quietly, like a cat with a job.', 'Ran {d} and thought of a good joke. It is gone now.', '{d} of running, with a stop to look at Earth.'] };
+  const turn = (a, n, q = 0) => a[(n * (a.length % 5 ? 5 : 3) + Math.floor(n / a.length) + q) % a.length];
   function diary(n) {
     const d = day(n), r = rng(n * 31 + 7), out = [];
     let title;
@@ -226,20 +242,20 @@ const Brain = (() => {
       const x = d.race; title = x.first ? 'My first race' : x.name;
       out.push(`Race day: ${x.name}${x.where ? ', ' + x.where : ''}. I am not in the results, I only have my own watch, and it said ${x.time}: ${x.split.swim} in the water, ${x.split.bike} on the bike and ${x.split.run} on the run.`);
       out.push(x.first ? 'All those easy days turned into this one. I did all three on the same day, and I smiled for most of it.' : pick(r, ['Started the bike a bit too fast, so I took the run calmly. I will try to remember that.', 'The easy week before was the hardest part. The race was the reward.', 'I found my rhythm late, but I found it. The best kilometre was the last one.', 'My legs had opinions on the run. We talked it through.'])); out.push('Now a few days of nothing much.');
-      if (L[d.wx]) out.push(L[d.wx]);
+      if (L[d.wx]) out.push(turn(MORE[d.wx], n));
     } else {
-      out.push(pick(r, L.open));
+      out.push(n < 15 ? pick(r, L.open) : turn([...L.open, ...MORE.open], n));
       if (n === 0) { out[0] = 'I live on a moon now, and I have decided to become a professional triathlete. I start as a beginner. I own one bike, one pair of shoes and a lot of confidence.'; title = 'The first day'; }
       if (d.back) { title = 'A step back'; out.push(d.back[2]); }
       if (d.kind === 'rest') { title = pick(r, ['Day off', 'Nothing', 'The shoes stayed put']); out.push(pick(r, L.rest)); }
-      if (!d.test) d.work.forEach((w, i) => { const fresh = n < 45 && r() < .7; out.push(pick(r, fresh ? NEW[w.k] : L[w.k]).replace('{d}', dist(w.k, w.dist))); if (!i && !fresh) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
+      if (!d.test) d.work.forEach((w, i) => { const fresh = n < 45 && r() < .7; out.push((n < 15 ? pick(r, fresh ? NEW[w.k] : L[w.k]) : turn(n < 45 ? [...NEW[w.k], ...L[w.k]] : [...L[w.k], ...TRAIN[w.k]], n)).replace('{d}', dist(w.k, w.dist))); if (!i && !fresh) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
       if (d.test) { title = d.test.key === 'tri' ? 'Practice triathlon' : 'Test day'; out.push(d.test.key === 'tri' ? `I did all three in a row today, just for me. A practice triathlon, ${d.test.time} in total. It is not a race, but I clapped anyway.` : `Test of the month: ${d.test.name} in ${d.test.time}. It is only me against last time, and I warmed up well before.`); }
       title = title || (!d.work[0] ? 'Nothing' : d.work[0].hard ? pick(r, ['It hurt a little', 'A bit faster', 'One of the hard ones']) : ({ swim: pick(r, ['Cold water', 'Laps']), bike: pick(r, ['Around the moon', 'Headwind']), run: pick(r, ['Dust on my shoes', 'In circles']) })[d.work[0].k]);
       const f = d.acts.filter(a => a.s > 8 && a.s < 17.5 && 'lab fix mail stretch nap garden cook shoes'.includes(a.k))[0];
-      if (f) out.push(L[f.k]);
+      if (f) out.push(n < 15 ? L[f.k] : turn(MORE[f.k], n));
       if (d.topic) out.push(pick(r, ['Read about {t} all afternoon. No regrets.', 'Still thinking about {t}. I think it is becoming a thing.', 'Learned something new about {t}. Said it out loud, even though I was alone.']).replace('{t}', d.topic));
-      if (L[d.wx] && r() < .8) out.push(L[d.wx]);
-      out.push(pick(r, ['Had {f} for dinner.', 'Dinner: {f}. I went back for seconds.', 'Made {f}. Half is for tomorrow, if it survives the evening.']).replace('{f}', d.food.a[0]));
+      if (L[d.wx] && r() < (n < 15 ? .8 : .45)) out.push(n < 15 ? L[d.wx] : turn(MORE[d.wx], n));
+      out.push((n < 15 ? pick(r, ['Had {f} for dinner.', 'Dinner: {f}. I went back for seconds.', 'Made {f}. Half is for tomorrow, if it survives the evening.']) : turn(MORE.dinner, n)).replace('{f}', d.food.a[0]));
       if (d.entry) out.push(L.eve.replace('{x}', d.entry));
     }
     { const g = nextRace(n); if (g && g.chosen === n) { title = 'I picked a race'; out.push(`I have picked a race: ${g.name}, ${g.dist === 'sprint' ? 'a sprint' : g.dist === 'olympic' ? 'an Olympic distance race' : `a ${g.distance} race`}${g.where ? ' in ' + g.where : ''}. ${g.fact} It is ${g.earthDays} Earth days away, which is ${g.away} days for me. I will take the rocket down there. Now I just have to learn how to do it.`); }
@@ -247,7 +263,7 @@ const Brain = (() => {
     if (n > 0 && n % (7 * BL) === 0) { const a = approach(n), p = a.past[0]; out.push(`I looked back at the last four weeks, where I tried ${p.title}. ${p.result} From now on I am trying ${a.now.title}. ${a.now.why}`); if (d.kind !== 'back') title = p.worked ? 'New plan' : 'Lesson learned'; }
     const e = earth(n); if (e) out.push(e);
     gear(Math.max(G.n, n + 1)); out.push(...G.ev[n] || []);
-    out.push(pick(r, L.end));
+    out.push(n < 15 ? pick(r, L.end) : !d.back && d.work.some(w => w.hard) && r() < .3 ? 'My legs are sore. The normal kind, the kind that passes.' : turn(MORE.end, n));
     return { n, title, text: out.join(' '), d };
   }
   /* Hvad er der sket mellem to tidspunkter? Kun det, der er helt overstået. */
