@@ -9,8 +9,9 @@
     { "pattern": "bobbygoesto.com/*", "zone_name": "bobbygoesto.com" },
     { "pattern": "www.bobbygoesto.com/*", "zone_name": "bobbygoesto.com" }
   ],
+  "triggers": { "crons": ["17 3 * * *"] },
   "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "bobbygoesto" }],
-  "vars": { "ORIGINS": "https://bobbygoesto.com,https://www.bobbygoesto.com,http://bobbygoesto.com" },
+  "vars": { "ORIGINS": "https://bobbygoesto.com,https://www.bobbygoesto.com" },
   "observability": { "enabled": false }
 }

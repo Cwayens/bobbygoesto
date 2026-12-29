@@ -5,7 +5,7 @@ for (let i = 0; i < 6; i++) { Brain.claim('Warm up ' + i, 'Getting the checks re
 // Bobby's shared guest book. Children may read along. Stores name, text, type and time. IP addresses are never stored:
 // only a hash that changes every day, used to slow down spam and deleted after a day.
 const IDEAS = ['do', 'build', 'buy', 'review'], TYPES = ['hello', 'question', 'race', ...IDEAS], DAY = 864e5, KEEP = 365 * DAY, CHATS = 130, MESSAGES = 120, REPLIES = 60; // daily numbers that fit the free 10,000 AI units
-const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', ...h } });
+const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', ...h } });
 const hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const clean = (t, n) => String(t ?? '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}\p{Co}]/gu, ' ').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const PRIVATE = [/https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|dk|ru|cn|info|biz|xyz|top|shop|app|me|link)\b/i, /\S+@\S+/, /(^|\s)@\w{2,}/, /(\d[\s().\/-]?){6,}/, /\b(insta(gram)?|snap(chat)?|tik ?tok|discord|whats ?app|telegram|messenger|facebook|kik|signal|roblox|onlyfans)\b.{0,25}(\bis\b|\bat\b|:|@|name|user|add|_|\d)|\b(add|dm|pm|text|call|message) me\b/i, /\b\d{1,4}\s+\p{L}+\s+(street|st|road|rd|avenue|ave|lane|drive|way)\b|\p{L}{3,}(vej|gade|stra(ss|ß)e|gatan|vägen)\s*\d+/iu, /\bi( a|.?)m (only )?([5-9]|1[0-7])\b( years?| yrs?| yo\b|[.!,]|$)|\b(my school is|i go to .{2,30} school|i live (in|at|on)|meet (me|up)|where do you live)\b/i];
@@ -83,10 +83,7 @@ async function chat(req, env, db, now, cors) {
   const text = clean(b?.text, 280); if (!/[\p{L}\p{N}]/u.test(text)) return J({ error: 'empty' }, 400, cors);
   const sf = Brain.safe(text); if (sf) return J({ reply: sf.text, kind: sf.kind }, 200, cors);
   if (NEVER.test(text)) return J({ error: 'refused' }, 422, cors); if (PRIVATE.some(r => r.test(text))) return J({ error: 'private' }, 422, cors);
-  const who = await hex(`${env.ADMIN_KEY}|${new Date(now).toISOString().slice(0, 10)}|${req.headers.get('cf-connecting-ip') || ''}`);
-  const c = await db.prepare("SELECT COUNT(*) AS n, SUM(who = ?1) AS mine, SUM(who = ?1 AND t > ?2) AS fast FROM hits WHERE kind = 'chat' AND t > ?3").bind(who, now - 6e4, now - DAY).first();
-  if (c.fast >= 6 || c.mine >= 30 || c.n >= CHATS) return J({ error: 'rest' }, 429, cors);
-  await db.batch([db.prepare("INSERT INTO hits VALUES (?, ?, 'chat')").bind(who, now), db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY)]);
+  if (!await take(db, await visitor(req, env, now), now, 'chat', 6, 30, CHATS)) return J({ error: 'rest' }, 429, cors);
   const g = await guard(env.AI, [{ role: 'user', content: text }]); if (g === 'care') return J({ error: 'care' }, 422, cors); if (g === 0) return J({ error: 'refused' }, 422, cors); if (g < 0) return J({ error: 'rest' }, 503, cors);
   const log = (Array.isArray(b.log) ? b.log : []).slice(-4).map(x => ({ visitor: clean(x?.you, 200), you: clean(x?.bobby, 200) })).filter(x => !NEVER.test(x.visitor + x.you));
   let r = ''; try { r = line(await speak(env.AI, `${RULES}\n${state(b.state)}\nThis is a chat. Answer in the language the visitor writes, in at most 200 characters, as Bobby. Sometimes, not always, ask one short question back, never a personal one. If you are asleep, answer drowsily, unless somebody needs help. Only your answer, on one line. No emoji.`, { earlier: log, visitor_says_now: text }, 110)); } catch {}
@@ -94,18 +91,30 @@ async function chat(req, env, db, now, cors) {
   return J({ reply: r }, 200, cors);
 }
 
-async function admin(req, env) {
-  const key = env.ADMIN_KEY || ''; if (key.length < 16) return false;
-  const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-  return await hex('a' + got) === await hex('a' + key);
+// One visitor = one address (for IPv6 the first half, which belongs to one household). Kept only as a hash that changes every day
+const visitor = (req, env, now) => { let ip = req.headers.get('cf-connecting-ip') || ''; if (ip.includes(':')) { const [a, b = ''] = ip.toLowerCase().split('::'), x = a.split(':').filter(Boolean), y = b.split(':').filter(Boolean); ip = [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y].slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); } return hex(`${env.ADMIN_KEY}|${new Date(now).toISOString().slice(0, 10)}|${ip}`); };
+// Counts and writes in one step, so many messages at the same moment can't slip past the limits
+const take = async (db, who, now, kind, fast, mine, all) => (await db.prepare(`INSERT INTO hits SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM hits WHERE who = ?1 AND kind = ?3 AND t > ?2 - 60000) < ?4 AND (SELECT COUNT(*) FROM hits WHERE who = ?1 AND kind = ?3 AND t > ?2 - 86400000) < ?5 AND (SELECT COUNT(*) FROM hits WHERE kind = ?3 AND t > ?2 - 86400000) < ?6`).bind(who, now, kind, fast, mine, all).run()).meta.changes > 0;
+const tidy = db => { const now = Date.now(); return db.batch([db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY), db.prepare('DELETE FROM entries WHERE t < ?').bind(now - KEEP)]); };
+
+// Ten wrong passwords from one address close the door for that address for a day
+async function admin(req, env, db, now) {
+  const key = env.ADMIN_KEY || '', got = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (key.length < 16 || !got) return false;
+  const who = await visitor(req, env, now), c = await db.prepare("SELECT COUNT(*) AS n FROM hits WHERE who = ? AND kind = 'admin' AND t > ?").bind(who, now - DAY).first(); if (c.n >= 10) return false;
+  if (await hex('a' + got) === await hex('a' + key)) return true;
+  await db.prepare("INSERT INTO hits VALUES (?, ?, 'admin')").bind(who, now).run(); return false;
 }
 
 export default {
+  async scheduled(_, env) { await init(env.DB); await tidy(env.DB); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname.replace(/\/$/, ''), origin = req.headers.get('origin') || '';
     const allowed = env.ORIGINS.split(',').includes(origin), cors = { 'access-control-allow-origin': allowed ? origin : 'https://bobbygoesto.com', vary: 'origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
-    if (path === '/admin' && req.method === 'GET') return new Response(ADMIN, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'referrer-policy': 'no-referrer' } });
+    if (url.protocol === 'http:' && /(^|\.)bobbygoesto\.com$/.test(url.hostname) && !env.LOCAL) return new Response(null, { status: 308, headers: { location: 'https://' + url.host + url.pathname } });
+    if ((env.ADMIN_KEY || '').length < 16 && req.method !== 'GET') return J({ error: 'server' }, 503, cors); // not set up yet: closed, not open
+    if (path === '/admin' && req.method === 'GET') return new Response(ADMIN, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=86400', 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'referrer-policy': 'no-referrer' } });
+    if (+req.headers.get('content-length') > 20000) return J({ error: 'long' }, 413, cors);
     try {
       await init(env.DB); const now = Date.now(), db = env.DB;
       if (path === '/entries' && req.method === 'GET') {
@@ -127,10 +136,7 @@ export default {
         if (b.website) return J({ status: 'pending' }, 202, cors); // hidden field: only bots fill it in
         if (NEVER.test(name + ' ' + text)) return J({ error: 'refused' }, 422, cors);
         if (PRIVATE.some(r => r.test(name) || r.test(text))) return J({ error: 'private' }, 422, cors);
-        const who = await hex(`${env.ADMIN_KEY}|${new Date(now).toISOString().slice(0, 10)}|${req.headers.get('cf-connecting-ip') || ''}`);
-        const c = await db.prepare("SELECT COUNT(*) AS n, SUM(who = ?1) AS mine, SUM(who = ?1 AND t > ?2) AS fast FROM hits WHERE kind = 'post' AND t > ?3").bind(who, now - 6e4, now - DAY).first();
-        if (c.fast >= 2 || c.mine >= 8 || c.n >= MESSAGES) return J({ error: 'slow' }, 429, cors);
-        await db.batch([db.prepare("INSERT INTO hits VALUES (?, ?, 'post')").bind(who, now), db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY), db.prepare('DELETE FROM entries WHERE t < ?').bind(now - KEEP)]);
+        if (!await take(db, await visitor(req, env, now), now, 'post', 2, 8, MESSAGES)) return J({ error: 'slow' }, 429, cors);
         const ok = await check(env.AI, name, text); if (ok === 'care') return J({ error: 'care' }, 422, cors); if (ok === 0) return J({ error: 'refused' }, 422, cors);
         const who2 = Brain.claim(name, text) || (ok === 'claim' ? 'somebody known (found by the AI check)' : ''), show = ok === 1 && !who2;
         let r = { pick: null, reply: null, act: null };
@@ -143,18 +149,17 @@ export default {
       }
       const rp = path.match(/^\/entries\/([0-9a-f-]{36})\/report$/);
       if (rp && req.method === 'POST') { // hides the message at once. ok = 2 means the owner has looked at it after a report and it stays
-        if (!allowed) return J({ error: 'origin' }, 403, cors); const who = await hex(`r${env.ADMIN_KEY}|${new Date(now).toISOString().slice(0, 10)}|${req.headers.get('cf-connecting-ip') || ''}`);
-        const c = await db.prepare('SELECT COUNT(*) AS n FROM hits WHERE who = ? AND t > ?').bind(who, now - DAY).first(); if (c.n >= 10) return J({ error: 'slow' }, 429, cors);
-        await db.batch([db.prepare("INSERT INTO hits VALUES (?, ?, 'report')").bind(who, now), db.prepare('UPDATE entries SET ok = -1 WHERE id = ? AND ok = 1').bind(rp[1])]); return J({ status: 'reported' }, 200, cors);
+        if (!allowed) return J({ error: 'origin' }, 403, cors); if (!await take(db, await visitor(req, env, now), now, 'report', 4, 10, 200)) return J({ error: 'slow' }, 429, cors);
+        await db.prepare('UPDATE entries SET ok = -1 WHERE id = ? AND ok = 1').bind(rp[1]).run(); return J({ status: 'reported' }, 200, cors);
       }
       const m = path.match(/^\/entries\/([0-9a-f-]{36})$/);
       if (m && req.method === 'DELETE') {
         const auth = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-        const r = await admin(req, env) ? await db.prepare('DELETE FROM entries WHERE id = ?').bind(m[1]).run() : await db.prepare('DELETE FROM entries WHERE id = ? AND token = ?').bind(m[1], await hex(auth)).run();
+        let r = await db.prepare('DELETE FROM entries WHERE id = ? AND token = ?').bind(m[1], await hex(auth)).run(); if (!r.meta.changes && await admin(req, env, db, now)) r = await db.prepare('DELETE FROM entries WHERE id = ?').bind(m[1]).run();
         if (r.meta.changes) await db.batch([db.prepare('DELETE FROM plans WHERE id = ? AND t > ?').bind(m[1], now - 6e5), db.prepare("UPDATE plans SET reply = '' WHERE id = ?").bind(m[1])]);
         return r.meta.changes ? J({ status: 'deleted' }, 200, cors) : J({ error: 'not found' }, 404, cors);
       }
-      if (path.startsWith('/admin/') && !await admin(req, env)) return J({ error: 'key' }, 401);
+      if (path.startsWith('/admin/') && !await admin(req, env, db, now)) return J({ error: 'key' }, 401);
       if (path === '/admin/list') return J((await db.prepare('SELECT id, name, text, type, t, ok, reply, claim, confirmed FROM entries ORDER BY ok, t DESC LIMIT 300').all()).results);
       const a = path.match(/^\/admin\/(approve|confirm)\/([0-9a-f-]{36})$/);
       if (a && req.method === 'POST') { await db.prepare('UPDATE entries SET ok = 2, confirmed = ? WHERE id = ?').bind(a[1] === 'confirm' ? 1 : 0, a[2]).run(); return J({ status: 'shown' }); }
@@ -168,7 +173,7 @@ const ADMIN = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="
 <h1>Guest book</h1><form id="f"><input id="k" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password"> <button>Show messages</button></form><p id="s" role="status"></p><main id="l"></main>
 <script>
 const $=i=>document.getElementById(i),call=(p,m)=>fetch(p,{method:m||'GET',headers:{authorization:'Bearer '+$('k').value}});
-async function load(){const r=await call('/admin/list');if(!r.ok){$('s').textContent=r.status===401?'Wrong password.':'Something went wrong.';return}
+async function load(){const r=await call('/admin/list');if(!r.ok){$('s').textContent=r.status===401?'Wrong password, or too many wrong tries today.':'Something went wrong.';return}
 const a=await r.json();$('s').textContent=a.length+' messages, '+a.filter(e=>e.ok<1).length+' waiting for you.';$('l').textContent='';
 for(const e of a){const x=document.createElement('article'),p=(t,c)=>{const q=document.createElement('p');q.textContent=t;if(c)q.className=c;x.append(q)},b=(t,f)=>{const q=document.createElement('button');q.textContent=t;q.onclick=async()=>{await f();load()};x.append(q)};
 if(e.ok<1)p(e.ok<0?'Reported by a visitor, hidden':'Waiting for approval','w');if(e.claim){p('WARNING: this message says it is from '+e.claim+'. '+(e.confirmed?'You have confirmed it.':'Nobody has confirmed it.'),'w');if(/^(do|build|buy|review)$/.test(e.type)||/\\b(should|could|try|buy|use|wear|ride|build|review|recommend|need to|have to)\\b/i.test(e.text))p('EXTRA WARNING: it also tries to suggest something to Bobby.','w')}p(e.name+' · '+({do:'idea: do',build:'idea: build',buy:'idea: buy',review:'idea: review'}[e.type]||e.type)+' · '+new Date(e.t).toLocaleString());p(e.text);if(e.reply)p('Bobby: '+e.reply);if(e.ok<1)b(e.claim?'Show it, marked as not confirmed':'Approve',()=>call('/admin/approve/'+e.id,'POST'));if(e.claim&&!e.confirmed)b('I have checked who it is: confirm and show',()=>confirm('Has this person written to Bobby from their own official Instagram account?')?call('/admin/confirm/'+e.id,'POST'):0);b('Delete',()=>call('/entries/'+e.id,'DELETE'));$('l').append(x)}}
