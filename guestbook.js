@@ -109,7 +109,7 @@ export default {
   async scheduled(_, env) { await init(env.DB); await tidy(env.DB); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname.replace(/\/$/, ''), origin = req.headers.get('origin') || '';
-    const allowed = env.ORIGINS.split(',').includes(origin), cors = { 'access-control-allow-origin': allowed ? origin : 'https://bobbygoesto.com', vary: 'origin' };
+    const allowed = origin === url.origin || env.ORIGINS.split(',').includes(origin), cors = { 'access-control-allow-origin': allowed ? origin : 'https://bobbygoesto.com', vary: 'origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
     if (url.protocol === 'http:' && /(^|\.)bobbygoesto\.com$/.test(url.hostname) && !env.LOCAL) return new Response(null, { status: 308, headers: { location: 'https://' + url.host + url.pathname } });
     if ((env.ADMIN_KEY || '').length < 16 && req.method !== 'GET') return J({ error: 'server' }, 503, cors); // not set up yet: closed, not open
