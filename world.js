@@ -49,8 +49,9 @@ const World = (() => {
     const wf = w(.62), wb = w(-.55), rod = (a, b, r = .035) => { const A = V(...a), B = V(...b), o = cyl(r, r, A.distanceTo(B), FRAME, null, 10); o.position.copy(A).lerp(B, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), B.sub(A).normalize()); return o; };
     bike.add(wf, wb, rod([0, .39, -.55], [0, .8, -.2]), rod([0, .39, -.55], [0, .36, 0]), rod([0, .36, 0], [0, .85, -.22]), rod([0, .36, 0], [0, .85, .42]), rod([0, .8, -.2], [0, .88, .42]), rod([0, .39, .62], [0, .95, .4]), box(.13, .06, .3, C.navy, [0, .9, -.25]), box(.42, .05, .06, C.navy, [0, .97, .42]), box(.1, .05, .36, C.navy, [0, 1, .56])); g.add(bike); bike.visible = false;
     const buoy = grp(sph(.17, C.coral, [0, .28, -.75], [1, .8, 1.5])); g.add(buoy); buoy.visible = false;
+    const bag = grp(box(.2, .4, .5, C.coral, [.52, .22, .1]), box(.21, .06, .5, C.gold, [.52, .3, .1]), tor(.08, .02, C.navy, [.52, .45, .1])); bag.children[2].rotation.y = Math.PI / 2; g.add(bag); bag.visible = false;
     const medal = grp(cyl(.1, .1, .03, gold, [0, .2, .3])); medal.children[0].rotation.x = Math.PI / 2; body.add(medal); medal.visible = false;
-    return { g, body, head, aL, aR, lL, lR, bike, wf, wb, buoy, medal, ant };
+    return { g, body, head, aL, aR, lL, lR, bike, wf, wb, buoy, medal, ant, bag };
   }
 
   function create(canvas, calm) {
@@ -99,6 +100,8 @@ const World = (() => {
     put(grp(box(.75, .04, 1.6, C.teal, [0, .03, 0])), P.mat, P.top); put(cyl(.75, .95, .35, C.moonD, [0, .1, 0], 9), P.top);
     /* mål */
     const goal = grp(box(.18, 2, .18, C.coral, [-1.25, 1, 0]), box(.18, 2, .18, C.coral, [1.25, 1, 0]), box(2.9, .56, .16, C.navy, [0, 2.1, 0])); [1, -1].forEach(s => { const m = sign('FINISH', 1.1, .46, '#14204a', '#e5ab45'); m.position.set(0, 2.1, s * .09); if (s < 0) m.rotation.y = Math.PI; goal.add(m); }); for (let i = 0; i < 24; i++) { const b = box(.2, .02, .2, i % 2 ^ (i > 11) ? C.navy : C.white, [-1.1 + (i % 12) * .2, .05, i > 11 ? .1 : -.1]); b.castShadow = false; goal.add(b); } put(goal, P.goal, ll(ROAD, 350));
+    /* raketten: står kun fremme, når han rejser */
+    const rk = grp(cyl(.42, .55, 1.5, C.white, [0, 1.35, 0], 28), cyl(.05, .42, .9, C.coral, [0, 2.55, 0], 28), cyl(.56, .42, .25, C.navy, [0, .5, 0], 24), cyl(1.05, 1.15, .12, C.moonD, [0, .06, 0], 28), cyl(.2, .2, .12, C.gold, [0, 1.65, .43])); rk.children[4].rotation.x = Math.PI / 2; const pw = cyl(.14, .14, .14, C.navy, [0, 1.65, .44]); pw.rotation.x = Math.PI / 2; rk.add(pw); for (let i = 0; i < 3; i++) { const f = box(.1, .8, .55, C.coral, [0, .65, .6]), h = grp(f); f.rotation.x = -.25; h.rotation.y = i * 2.094 + 1.05; rk.add(h); } put(rk, ll(ROAD, 60), ll(ROAD, 72)); rk.visible = false;
     /* træer, sten, lamper, kratere */
     const taken = [LAKE, TRACK, ...Object.values(P)], free = (u, a) => Math.abs(Math.asin(u.y) / D2R - ROAD) > a / D2R + 9 && ang(u, LAKE) > LA * 1.2 + a && ang(u, TRACK) > TA + .1 + a && Object.values(P).every(p => ang(u, p) > .19 + a);
     const rp = a => { for (let i = 0; i < 80; i++) { const z = rnd() * 2 - 1, t = rnd() * 6.283, u = V(Math.sqrt(1 - z * z) * Math.cos(t), z, Math.sqrt(1 - z * z) * Math.sin(t)); if (free(u, a) && taken.every(p => ang(p, u) > a + .05)) { taken.push(u); return u; } } };
@@ -125,6 +128,7 @@ const World = (() => {
     const inv = (q, u) => { const w = u.clone().applyQuaternion(q.clone().invert()); return Math.atan2(w.x, w.z); };
     const SWIM = { loop: t => onLake(t, LA * .62), near: u => inv(lq, u), sp: .55, mode: 'swim' }, BIKE = { loop: t => ll(ROAD, t / D2R), near: u => Math.atan2(u.x, u.z), sp: 2.7, mode: 'bike' }, RUN = { loop: onTr, near: u => inv(trq, u), sp: 1.5, mode: 'run' };
     const ACT = { swim: SWIM, bike: BIKE, run: RUN, rswim: { ...SWIM, sp: .8 }, rbike: { ...BIKE, sp: 3.5 }, rrun: { ...BIKE, sp: 1.9, mode: 'run' },
+      travel: { at: ll(ROAD - 1, 69.5), mode: 'depart', face: ll(ROAD, 82) },
       sleep: { at: P.bed, mode: 'lie', face: ll(40, 183) }, nap: { at: P.bed, mode: 'lie', face: ll(40, 183) }, zen: { at: P.top, mode: 'zen' }, coffee: { at: P.cafeS, mode: 'eat', face: ll(13.5, 113) }, lab: { at: P.labS, mode: 'jog', face: ll(10, 217) }, garden: { at: P.gardenS, mode: 'fix', face: P.garden }, cook: { at: P.gardenS, mode: 'write', face: P.garden }, fix: { at: P.shopS, mode: 'fix', face: ll(-10, 269) }, mail: { at: P.mailS, mode: 'eat', face: P.mail }, study: { at: P.deskS, mode: 'write', face: P.desk }, shoes: { at: P.rackS, mode: 'eat', face: P.rack }, stretch: { at: P.mat, mode: 'stretch' }, diary: { at: P.deskS, mode: 'write', face: P.desk }, stars: { at: P.star, mode: 'gaze', face: ll(66, 88) }, party: { at: P.goalS, mode: 'party', face: ll(ROAD, 350) } };
 
     function setActivity(k, jump) { if (S.act === k && !jump) return; const swimOut = S.mode === 'swim'; S.act = k; S.on = false; S.th = null; const a = ACT[k]; if (jump) { S.snapCam = true; if (a.face) { S.u.copy(a.at); S.f.copy(a.face).sub(S.u).addScaledVector(S.u, -a.face.clone().sub(S.u).dot(S.u)).normalize(); } else if (a.loop) S.f.copy(a.loop(1.23)).sub(a.loop(1.2)).normalize(); S.u.copy(a.at || a.loop(1.2)); S.on = true; S.th = 1.2; } }
@@ -144,7 +148,7 @@ const World = (() => {
     function pose(dt) {
       const m = S.mode, t = S.t, g = (o, x = 0, y = 0, z = 0) => { const k = Math.min(1, dt * 12); o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; };
       let by = .46, bz = 0, br = 0, hr = 0, hy = Math.sin(t * .7) * .25; const step = Math.sin(t * (m === 'run' ? 11 : m === 'jog' ? 12 : 8));
-      b.bike.visible = m === 'bike'; b.buoy.visible = m === 'swim'; b.medal.visible = S.act === 'party'; scanG.visible = m === 'jog';
+      b.bike.visible = m === 'bike'; b.buoy.visible = m === 'swim'; b.medal.visible = S.act === 'party'; rk.visible = S.act === 'travel'; b.bag.visible = m === 'depart'; if (m === 'depart' && S.wave <= 0 && t % 7 < .1) S.wave = 1.8; scanG.visible = m === 'jog';
       let aL = [0, 0, .25], aR = [0, 0, -.25], lL = [0], lR = [0];
       if (m === 'walk' || m === 'run' || m === 'jog') { const k = m === 'walk' ? .6 : 1; aL = [step * k, 0, .2]; aR = [-step * k, 0, -.2]; lL = [-step * k]; lR = [step * k]; by += Math.abs(Math.cos(t * (m === 'walk' ? 8 : 11))) * (m === 'walk' ? .05 : .16); br = m === 'run' ? .14 : 0; hy *= .4; }
       if (m === 'bike') { const w = t * 9; aL = [-1.25, 0, .05]; aR = [-1.25, 0, -.05]; lL = [-.75 + Math.sin(w) * .5]; lR = [-.75 - Math.sin(w) * .5]; by = .98; bz = -.22; br = .55; hr = -.4; hy = 0; b.wf.userData.k.children.concat(b.wb.userData.k.children).forEach(o => o.type); b.wf.userData.k.rotation.z -= dt * 9; b.wb.userData.k.rotation.z -= dt * 9; }

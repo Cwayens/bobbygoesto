@@ -1,0 +1,14 @@
+{
+  "name": "bobby-guestbook",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.60.0" },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_KEY": { "description": "Make up a long password, at least 16 characters. You use it on the /admin page to remove messages. Save it in your password manager and share it with nobody." },
+      "DB": { "description": "Stores the guest book messages." },
+      "AI": { "description": "Checks every message before it is shown." }
+    }
+  }
+}

@@ -1,146 +1,224 @@
 /* Bobbys hoved: hele hans liv er en ren funktion af klokken. Alle, der kigger, ser den samme Bobby,
-   og han lever videre, når ingen kigger. 1 Bobby-dag = 24 minutter, 1 Bobby-uge = 2 t 48 min. */
+   og han lever videre, når ingen kigger. En dag på månen varer 5 rigtige timer,
+   så han er vågen på nye tidspunkter hver dag. Dag 1 (n = 0) begynder onsdag 30. december 2026 kl. 13.30 dansk tid. */
 const Brain = (() => {
-  const DAY = 24 * 60e3, BIRTH = Date.UTC(2026, 11, 22);
+  const DAY = 5 * 36e5, T0 = Date.UTC(2026, 11, 30, 12, 30), FIRST = 0, dayNo = n => n + 1;
   const rng = seed => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
-  const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const SPORT = { swim: 'swimming', bike: 'cycling', run: 'running' };
-  const KM = { swim: [1.6, 3.8], bike: [32, 95], run: [6, 19] };
+  /* fra begynder til stærk motionist: [kort, lang] på dag 1 og på toppen */
+  const KM = { swim: [.3, .7, 1.8, 4], bike: [10, 26, 34, 70], run: [2, 4.4, 8, 21] };
+  const mix = (a, b, x) => a + (b - a) * x;
   const NAMES = {
     sleep: 'sleeping', zen: 'meditating on the summit', coffee: 'eating at The Carb Bar', swim: 'swimming in Crater Lake', bike: 'cycling around the moon', run: 'running on the track',
     lab: 'testing himself in the Engine Room', garden: 'tending the kitchen garden', cook: 'cooking', fix: 'tinkering in the workshop', mail: 'checking the mailbox', stretch: 'stretching', nap: 'taking a nap', diary: 'writing in his diary', study: 'reading', shoes: 'looking at shoes', stars: 'watching Earth',
-    rswim: 'in the water, racing', rbike: 'on the bike, racing', rrun: 'running for the finish', party: 'celebrating that he finished'
+    rswim: 'in the water, racing', rbike: 'on the bike, racing', rrun: 'running for the finish', travel: 'travelling', party: 'celebrating that he finished'
   };
-  const PLACE = { sleep: 'bed', nap: 'bed', zen: 'the summit', coffee: 'The Carb Bar', swim: 'Crater Lake', bike: 'the Moon Road', run: 'the track', lab: 'the Engine Room', garden: 'the garden', cook: 'the garden', fix: 'the workshop', mail: 'the mailbox', stretch: 'the mat', diary: 'his desk', study: 'his desk', shoes: 'the shoe wall', stars: 'the telescope', rswim: 'the races', rbike: 'the races', rrun: 'the finish', party: 'the finish' };
+  const PLACE = { sleep: 'bed', nap: 'bed', zen: 'the summit', coffee: 'The Carb Bar', swim: 'Crater Lake', bike: 'the Moon Road', run: 'the track', lab: 'the Engine Room', garden: 'the garden', cook: 'the garden', fix: 'the workshop', mail: 'the mailbox', stretch: 'the mat', diary: 'his desk', study: 'his desk', shoes: 'the shoe wall', stars: 'the telescope', rswim: 'the races', rbike: 'the races', rrun: 'the finish', travel: 'Earth', party: 'the finish' };
   const FOOD = {
     m: [['porridge with blueberries and walnuts', 'Oats are slow energy, and he is happy to wait.'], ['skyr with banana, honey and rye crumble', 'Protein first, so that is out of the way.'], ['rye bread with egg and tomato', 'Fibre and protein. His stomach is a big fan.'], ['chia pudding with raspberries', 'It looks like something from Crater Lake, but it tastes good.']],
     r: [['a roll with cottage cheese and jam', 'Carbs and protein after training. He is very punctual about it.'], ['a cinnamon bun and a glass of milk', 'He says it counts as recovery.'], ['rice with egg and soy sauce', 'Salt, carbs and protein in one bowl.'], ['a spinach and mango smoothie', 'It is green, and he is proud of that.']],
-    a: [['pasta with tomato and lentils', 'Lentils have iron, and iron is what he is after.'], ['salmon with potatoes and kale', 'Oily fish twice a week. This one came by rocket.'], ['chicken with rice and broccoli', 'A classic. The broccoli is from the garden.'], ['chili with beans and cocoa', 'Beans today, easy pace tomorrow.'], ['beetroot patties with feta', 'Beetroot has nitrate. It also turns everything pink.']]
+    a: [['pasta with tomato and lentils', 'He makes a big pot, and it is somehow always gone.'], ['salmon with potatoes and kale', 'Oily fish twice a week. This one came by rocket.'], ['chicken with rice and broccoli', 'A classic. The broccoli is from the garden.'], ['chili with beans and cocoa', 'Beans today, easy pace tomorrow.'], ['beetroot patties with feta', 'They turn everything pink, including the astronaut.']]
   };
   const WEATHER = [['clear', 'Clear skies'], ['clear', 'Clear skies'], ['dust', 'Stardust in the air'], ['meteor', 'Shooting stars all day'], ['sol', 'Solar storm']];
   const WHY = {
     sleep: ['Sleep is training too. The best kind, actually.', 'Eight hours. This is not up for negotiation.'],
     zen: ['He takes a breath before the day does it for him.', 'Ten minutes of nothing. Harder than intervals.'],
     coffee: ['He can’t train on an empty tank.', 'Carbs first, opinions later.', 'There were fresh cinnamon buns.'],
-    lab: ['He wanted to see if the numbers agree with his legs.', 'Lactate never lies. Bobby sometimes does.'],
+    lab: ['He wanted to see if the numbers agree with his legs.', 'He likes graphs. This room has many graphs.'],
     garden: ['The broccoli needed water, and he needed someone to talk to.', 'The goal is thirty kinds of plants a week. He is at nineteen.', 'He is checking whether the kale has grown since yesterday.'],
-    cook: ['He is testing a new energy bar: dates, oats and salt. Attempt number 31.', 'Lentils for the whole week.', 'He is baking rye bread. It takes longer than a triathlon.'],
+    cook: ['He is testing a new energy bar: dates, oats and salt. He has stopped counting the attempts.', 'Lentils for the whole week.', 'He is baking rye bread. It takes longer than a triathlon.'],
     fix: ['The crankset made a noise. The crankset always makes a noise.', 'He wants to save four watts. It will take all afternoon.'],
     shoes: ['He is weighing one shoe in his hand. Now the other.', 'He is comparing foams. It calms him down.', 'He is wearing one pair and looking at six others.'],
     mail: ['Maybe somebody wrote.', 'He is hoping for mail. Junk mail counts.'],
-    stretch: ['His hips have been complaining since Wednesday.', 'He promised himself yesterday.'],
+    stretch: ['His hips have been complaining all week.', 'He promised himself yesterday.'],
     nap: ['His body said stop, and for once he listened.', 'Twenty minutes. Maybe forty.'],
     diary: ['Otherwise he forgets what was funny.'],
     stars: ['Some people down there are getting up to train tomorrow too.', 'Earth looks small from here. It helps.'],
-    rswim: ['The gun went off at nine.'], rbike: ['He promised to hold back on the bike. The promise lasted ten minutes.'], rrun: ['Now it is just his legs against his head.'],
-    party: ['Medal on, shoes off, cake in hand.']
+    rswim: ['And they are off.', 'Forty swimmers, one lake.'], rbike: ['He promised to start calmly on the bike. He is trying.'], rrun: ['Almost there. He is taking it one lamp post at a time.'],
+    travel: ['The suitcase is packed. Mostly with shoes.'],
+    party: ['Medal on, shoes off, big smile.']
   };
   const cache = {};
+  /* Målet er at blive professionel. 0 = begynder, 1 = verdensklasse. Med plateauer undervejs.
+     Hans form: bliver ved med at stige, hurtigst i starten. Små tilbageslag koster lidt og hentes ind igen. */
+  const races = w => w === 2 || w > 2 && rng(w * 53 + 1)() < .42 && !races(w - 1);
+  const BACK = [['a cold', ['He has a cold, so he is resting until he is well again.', 'Tea, a blanket and no training. The bike can wait.'], 'I have a cold, so no training until I am well again. I sneezed inside the helmet, and there is no good way to deal with that.'],
+    ['a grumpy calf', ['His calf is sore, so he is taking days off until it is fine.', 'No running on a sore calf. He is reading instead.'], 'My calf is sore, so I am taking days off until it feels normal again. Training will still be there.'],
+    ['a silly fall', ['He tipped over on the bike, almost standing still. The helmet did its job, and he is taking a few quiet days.', 'He forgot to unclip. Now he is sitting down on purpose.'], 'I tipped over on the bike, almost standing still, because I forgot to unclip. The helmet did its job. I am fine, and I am taking a few quiet days anyway.']];
+  /* Hver fjerde uge ser han tilbage og ændrer noget ved sin måde at træne på. Valget styrer hans dage, dagene giver træthed,
+     og træning minus træthed giver fremgang. Han kan altså vælge klogt eller dumt, og det kan gå hurtigere eller langsommere. */
+  const TAU = 2650, BL = 4, TRY = {
+    start: { t: 'one step at a time', why: 'Everybody starts somewhere.', ok: 'Showing up works.', no: 'I may have been a bit all over the place.' },
+    easy: { t: 'more easy sessions', hard: .3, rec: .76, why: 'I went too fast on my slow days.', ok: 'Slow days are not wasted days. I had more left for the good ones.', no: 'Pleasant, but I needed a little more variety.' },
+    hard: { t: 'more hard sessions', hard: .95, lim: 14, two: 1.3, rec: .84, bad: 1, why: 'I thought more must be better.', ok: 'It went fine, but I would not make a habit of it.', no: 'I got tired and slower. More is not better. The rest days are back.' },
+    rest: { t: 'an extra rest day', lim: -14, rec: .77, m: 1.12, why: 'My legs never got to catch up.', ok: 'I did less and got better. I am still a little confused, but happy.', no: 'Nice, but the legs were already rested.' },
+    sleep: { t: 'going to bed earlier', bed: -.8, rec: .72, m: 1.1, why: 'I yawned in the middle of a swim.', ok: 'It is the cheapest upgrade I ever got.', no: 'I slept well. My legs didn’t notice.' },
+    late: { t: 'evenings at the telescope', bed: 1.2, rec: .87, m: .85, bad: 1, why: 'Earth is so pretty at night.', ok: 'I got away with it.', no: 'I was tired all day. Earth is also pretty at eight.' },
+    food: { t: 'a proper breakfast and a snack after training', rec: .76, m: 1.06, why: 'I kept running out of energy before lunch.', ok: 'More food, more energy. Best experiment so far.', no: 'It tasted great. I will keep the breakfast anyway.' },
+    swim: { t: 'swimming technique', crush: 'swim', m: 1.14, why: 'I fight the water, and the water is winning.', ok: 'I glide now. A bit. Like a careful duck.', no: 'I thought so much about my elbows that I forgot to swim.' },
+    bike: { t: 'a better position on the bike', crush: 'bike', m: 1.12, why: 'I sat like a man reading a newspaper.', ok: 'Same legs, more road.', no: 'It looked fast. It only looked fast.' },
+    run: { t: 'shorter, lighter steps', crush: 'run', m: 1.14, why: 'I could hear myself coming.', ok: 'I am quieter now, and quicker.', no: 'My feet found it silly. We went back to normal.' },
+    strong: { t: 'strength training twice a week', m: 1.1, rec: .81, why: 'I had trouble opening a jar.', ok: 'I stand taller, and the jar is open.', no: 'I am stronger, but so far only at jars.' },
+    pace: { t: 'starting slower', m: 1.08, hard: .45, why: 'I always start like the race is one minute long.', ok: 'It turns out the end is where people get tired.', no: 'I started slow and then forgot the other part.' },
+    gear: { t: 'better equipment', two: .35, m: .9, bad: 1, why: 'I read about a very light bottle cage.', ok: 'It was lighter. I am also happier.', no: 'I polished a lot and trained a little. The bottle cage is very light.' },
+    all: { t: 'everything at once', hard: .8, two: 1.5, lim: 9, rec: .85, bad: 1, why: 'I had made a very long list.', ok: 'Somehow it worked. I don’t recommend the list.', no: 'You can’t change ten things and know which one worked. I threw out the list.' } };
+  const X = [0], ST = [], BLK = [{ k: 'start', from: 0, ratio: null }], HAB = [];
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  function sim(w) { /* regner uge for uge frem */
+    for (let k = X.length - 1; k < w; k++) {
+      const D = week(k), b = BLK[Math.floor(k / BL)], A = TRY[b.k]; let g = 0;
+      D.forEach(d => { const q = clamp(1.3 - d.fat0 / 75, 0, 1.1); d.work.forEach(x => g += (x.hard ? 1.35 : .8) * q); if (d.kind === 'rest') g += d.fat0 > 45 ? .9 : .4; if (d.back) g -= .5; if (d.race) g += 1.2; });
+      const r = rng(k * 61 + 7), fat = mean(D.map(d => d.fat1)), over = Math.max(0, fat - 56) * .12;
+      g = (g - over) * (A.m || 1) * (1 + .035 * HAB.filter(h => h.from <= k).length) * (.85 + r() * .3) * b.luck0;
+      ST[k] = { g, fat, sick: D.some(d => d.back) }; X[k + 1] = Math.max(0, X[k] + g);
+      if ((k + 1) % BL === 0) choose(k + 1);
+    }
+  }
+  BLK[0].luck0 = 1;
+  function choose(k) {
+    const n = k / BL, r = rng(n * 83 + 17), o = BLK[n - 1], S = ST.slice(k - BL, k), g = mean(S.map(s => s.g)), pre = n > 1 ? mean(ST.slice(Math.max(0, k - 4 * BL), k - BL).map(s => s.g)) : g, fat = mean(S.map(s => s.fat)), ill = S.some(s => s.sick);
+    o.ratio = g / Math.max(.5, pre); o.good = n === 1 || o.ratio > 1.0; if (o.good && !TRY[o.k].bad && o.k !== 'start' && !HAB.some(h => h.k === o.k)) HAB.push({ k: o.k, from: k });
+    const last = x => { for (let i = n - 1; i >= 0; i--) if (BLK[i].k === x) return n - i; return 99; }, tried = x => BLK.filter(b => b.k === x);
+    let c; const tired = fat > 47 || ill && r() < .6;
+    if (tired && r() < .85) c = ['rest', 'sleep', 'easy', 'food'].filter(x => last(x) > 5);
+    if (!c || !c.length) c = Object.keys(TRY).filter(x => x !== 'start' && last(x) > (TRY[x].bad ? 16 + 14 * tried(x).length : 8) && !(TRY[x].bad && (n < 2 || TRY[o.k].bad)));
+    const kk = pick(r, c); BLK[n] = { k: kk, from: k, ratio: null, luck0: .88 + r() * .24, tired, ill };
+  }
+  const level = n => { const w = Math.floor(Math.max(0, n) / 7); sim(w); return 1 - Math.exp(-X[w] / TAU); };
+  /* Et tilbageslag er mere sandsynligt, når han har været træt */
+  const back = w => { if (w < 3 || races(w)) return null; sim(w); const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 3 + Math.floor(r() * 2) } : null; };
+  const approach = n => { const w = Math.floor(Math.max(0, n) / 7), i = Math.floor(w / BL); sim(i * BL); const V = b => ({ day: b.from * 7, key: b.k, title: TRY[b.k].t, why: TRY[b.k].why, worked: b.ratio == null ? null : b.good, result: b.ratio == null ? '' : b.good ? TRY[b.k].ok : TRY[b.k].no }); return { now: { ...V(BLK[i]), worked: null, result: '' }, past: BLK.slice(0, i).map(V).reverse(), habits: HAB.filter(h => h.from <= i * BL).map(h => TRY[h.k].t), tired: BLK[i].tired, ill: BLK[i].ill }; };
+  const RACE = { s: { n: 'sprint', f: .5, l: .55, at: 9 }, o: { n: 'Olympic distance', f: 1, l: 1, at: 9 }, h: { n: 'half distance', f: 2.12, l: 1.12, at: 9 }, f: { n: 'full distance', f: 4.4, l: 1.7, at: 6 } };
+  const raceOf = w => { if (w < 0 || !races(w)) return null; const x = rng(w * 41 + 9)(), v = level(w * 7 + 6); return RACE[v < .13 ? 's' : v < .36 ? x < .5 ? 's' : 'o' : v > .55 && x < .12 ? 'f' : x < .25 ? 's' : x < .65 ? 'o' : 'h']; };
+  const nextRace = n => { for (let w = Math.floor(Math.max(0, n) / 7); ; w++) { const t = raceOf(w); if (t && w * 7 + 6 >= n) return { n: w * 7 + 6, name: t.n, start: start(w * 7 + 6) + t.at / 24 * DAY }; } };
+  const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`; };
+  const dist = (k, d) => k === 'swim' && d < 1 ? `${Math.round(d * 1000)} metres` : `${+d.toFixed(1)} km`;
 
+  const CARRY = [];
   function week(w) {
-    if (cache[w]) return cache[w];
-    const r = rng(w * 97 + 5), crush = pick(r, ['swim', 'bike', 'run']), days = [];
-    let fat = 24 + r() * 14, fit = 50 + r() * 14, last = '', entry = null;
+    if (cache[w]) return cache[w]; sim(w);
+    const r = rng(w * 97 + 5), rc = pick(r, ['swim', 'bike', 'run']), days = [];
+    let fat = w ? CARRY[w - 1] : 20, crush = rc, last = ''; const lv0 = level(w * 7), A = TRY[BLK[Math.floor(w / BL)].k], entry = raceOf(w), sick = back(w);
+    if (A.crush) crush = A.crush;
     for (let i = 0; i < 7; i++) {
-      const n = w * 7 + i, wx = WEATHER[Math.floor(r() * WEATHER.length)], d = { n, food: { m: FOOD.m[(w + i) % 4], r: FOOD.r[(w * 3 + i * 3) % 4], a: FOOD.a[(w * 2 + i) % 5] }, wd: WD[i], i, wx: wx[0], wxName: wx[1], crush, acts: [], fat0: fat, fit, work: [] };
+      const n = w * 7 + i, lv = lv0, wx = WEATHER[Math.floor(r() * WEATHER.length)], d = { n, food: { m: FOOD.m[(w + i) % 4], r: FOOD.r[(w * 3 + i * 3) % 4], a: FOOD.a[(w * 2 + i) % 5] }, i, wx: wx[0], wxName: wx[1], crush, acts: [], fat0: fat, level: lv, work: [] };
       let mood = clamp(76 - fat * .28 + r() * 22);
       const add = (k, h, why) => { d.acts.push({ k, s: h, why: why || pick(r, WHY[k]) }); };
       const eat = k => `${d.food[k][0][0].toUpperCase()}${d.food[k][0].slice(1)}. ${d.food[k][1]}`;
       const work = (hard, no) => {
-        const o = ['swim', 'bike', 'run'].map(k => ({ k, v: r() * 1.1 + (k === crush ? .55 : 0) - (k === last ? .7 : 0) - (k === no ? 9 : 0) - (k === 'run' && fat > 55 ? .5 : 0) - (k === 'bike' && wx[0] === 'dust' ? .3 : 0) })).sort((a, b) => b.v - a.v)[0].k;
-        const km = KM[o], x = r() * (hard ? 1 : .55), dist = +(km[0] + x * (km[1] - km[0])).toFixed(1);
+        const o = n === 0 ? 'run' : ['swim', 'bike', 'run'].map(k => ({ k, v: r() * 1.1 + (k === crush ? .55 : 0) - (k === last ? .7 : 0) - (k === no ? 9 : 0) - (k === 'run' && fat > 55 ? .5 : 0) - (k === 'bike' && wx[0] === 'dust' ? .3 : 0) })).sort((a, b) => b.v - a.v)[0].k;
+        const km = KM[o], x = r() * (hard ? 1 : .7), raw = mix(mix(km[0], km[2], lv), mix(km[1], km[3], lv), x), dist = o === 'swim' ? Math.round(raw * 20) / 20 : +raw.toFixed(1), slow = (hard ? 1.04 : 1.2) + r() * .05;
+        const min = Math.round(({ swim: dist * mix(1620, 840, lv), run: dist * mix(372, 216, lv), bike: dist * 3600 / mix(24, 39, lv) })[o] * slow / 60);
         let why = o === crush ? pick(r, [`He has been in love with ${SPORT[o]} all week.`, `In his head, it is ${SPORT[o]} week.`])
           : o !== last && last ? `His legs were tired of ${SPORT[last]}, so he chose ${SPORT[o]}.` : pick(r, ['He just felt like it.', 'Gut feeling. It is right about half the time.']);
-        if (hard) why += ' And it had to hurt a little.'; else why += ' At an easy pace.';
-        fat += hard ? 23 : 10; fit += hard ? 1.8 : .9; last = o; d.work.push({ k: o, dist, hard }); return [o, why];
+        if (n === 0) why = 'Everybody starts somewhere. He starts here.'; if (hard) why += ' And today he wants to work a bit harder.'; else why += ' At an easy pace.';
+        fat += hard ? 23 : 10; last = o; const w0 = { k: o, dist, hard, min }; if (hard) { const f = 1 + r() * .035 + fat * .0004; if (o === 'run' && dist >= 5) w0.best = ['run5', mix(1830, 840, lv) * f]; if (o === 'swim' && dist >= 1) w0.best = ['swim1', mix(1590, 690, lv) * f]; if (o === 'bike' && dist >= 20) w0.best = ['bike20', 72000 / mix(24.5, 46, lv) * f]; } d.work.push(w0); return [o, why];
       };
       add('sleep', 0);
-      const wake = +(5.4 + r() * 1.5).toFixed(2), bed = +(21.2 + r() * 1.5).toFixed(2), sit = () => r() < .72 ? add('zen', wake) : add('stretch', wake, 'He skipped meditation today. His head was already awake.');
+      const wake = +(5.4 + r() * 1.5).toFixed(2), bed = +(21.2 + r() * 1.3 + (A.bed || 0)).toFixed(2), sit = () => r() < .72 ? add('zen', wake) : add('stretch', wake, 'He skipped meditation today. His head was already awake.');
       if (i === 6 && entry) {
-        const q = fit - fat * .35 + r() * 22 - 11, t = entry, sec = Math.round((8900 - q * 27 + r() * 260) * t.f);
-        d.race = { sec, place: clamp(Math.round(4.2 - (q - 52) / 5), 1, 8), name: t.n, time: `${Math.floor(sec / 3600)}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}` };
-        sit(); add('coffee', 7, 'Porridge, banana and nerves.'); add('rswim', 9); add('rbike', 9 + 1.5 * t.l); add('rrun', 9 + 4 * t.l); add('party', 9 + 6 * t.l); add('coffee', 10.5 + 6 * t.l, 'Cake. He earned it.'); add('nap', 18); add('diary', 19.5); add('stars', 20.3); add('sleep', bed);
-        d.kind = 'race'; fat += 30 * t.l; mood = clamp(96 - d.race.place * 5);
+        const t = entry, sec = Math.round((11400 - 5000 * lv + fat * 5 + r() * 420 - 120) * t.f), sp = [.17, .52, .275].map(x => Math.round(sec * x * (.975 + r() * .05)));
+        d.race = { sec, f: t.f, of: 40, first: w === 2, place: clamp(Math.round(1 + 37 * Math.pow(1 - lv, 1.35) + r() * 8 - 5), 1, 40), name: t.n, at: t.at, time: clock(sec), split: { swim: clock(sp[0]), bike: clock(sp[1]), run: clock(sp[2]) } };
+        if (t.f > 4) { add('coffee', 4.4, 'Porridge, banana and nerves. It is going to be a long one.'); add('rswim', 6); add('rbike', 7.2); add('rrun', 12.8); add('party', 16.8); add('coffee', 17.8, 'Two dinners. Both of them good.'); }
+        else { sit(); add('coffee', 7, 'Porridge, banana and nerves.'); add('rswim', 9); add('rbike', 9 + 1.5 * t.l); add('rrun', 9 + 4 * t.l); add('party', 9 + 6 * t.l); add('coffee', 10.5 + 6 * t.l, 'Cake. It is good cake.'); add('nap', 18); } add('diary', 19.5); add('stars', 20.3); add('sleep', bed);
+        d.kind = 'race'; fat += 30 * t.l; mood = clamp(98 - d.race.place * .5);
       } else {
         sit(); add('coffee', 7.2, eat('m'));
-        if (i === 5) { /* lørdag morgen: vil han køre løb i morgen? */
-          const x = r(), go = fat < 72 && (x < .78 || crush === 'run' && x < .9); entry = go ? fat > 55 || x < .2 ? { n: 'sprint', f: .5, l: .55 } : fit > 60 && x > .55 ? { n: 'half distance', f: 2.12, l: 1.12 } : { n: 'Olympic distance', f: 1, l: 1 } : null;
-          d.entry = entry ? entry.n : null; }
-        const rest = !(i === 5 && entry) && (fat > 66 || (fat > 50 && r() < .3)), easy = i === 5 && !!entry;
-        d.kind = rest ? 'rest' : easy ? 'easy' : r() < .5 ? 'hard' : 'normal';
+        if (i === 5 && entry) d.entry = entry.n;
+        const ill = sick && i >= sick.s && i < sick.e; if (ill) d.back = sick.b;
+        const rest = ill || n > 0 && !(i === 5 && entry) && (fat > 62 + (A.lim || 0) || (fat > 46 + (A.lim || 0) && r() < .3)), easy = i === 5 && !!entry;
+        d.kind = ill ? 'back' : rest ? 'rest' : easy ? 'easy' : n > 0 && !(sick && i >= sick.e) && !(w && i < 2 && races(w - 1)) && (days[i - 1]?.kind !== 'hard' || A.hard > .7) && r() < (A.hard || .55) ? 'hard' : 'normal';
         const free = ['lab', 'fix', 'mail', 'stretch', 'nap', 'garden', 'cook', 'shoes', 'fix', 'cook'], used = [];
         const by = { shoes: 'running shoes', fix: 'bikes', cook: 'food', garden: 'food', lab: 'health and sleep', stretch: 'health and sleep', nap: 'health and sleep' };
         const fr = h => { const o = free.filter(k => !used.includes(k)).map(k => [k, by[k] ? care(by[k], w) : .3]); let x = r() * o.reduce((a, b) => a + b[1], 0), k = o[o.length - 1][0]; for (const [n, v] of o) if ((x -= v) < 0) { k = n; break; } used.push(k); add(k, h); };
-        if (rest) { fr(8.5); add('stretch', 10.5); fr(12); add('nap', 14, `Fatigue was at ${Math.round(fat)}. He left the shoes alone.`); fr(16); fat -= 22; }
+        if (rest) { fr(8.5); add('stretch', 10.5); fr(12); add('nap', 14, ill ? d.back[1][i % 2] : `Fatigue was at ${Math.round(fat)}. He left the shoes alone.`); fr(16); fat -= 22; }
         else {
           const a = work(d.kind === 'hard'); add(a[0], 8.5, a[1]); add('coffee', 10.7, eat('r')); fr(12);
           if (easy) { fr(14); add('fix', 16, 'The bike has to be ready for tomorrow. He is washing it twice.'); }
+          else if (r() > mix(.4, 1.4, Math.min(1, lv * 8)) * (A.two || 1)) { fr(14); fr(16.2); }
           else { const b = work(false, a[0]); add(b[0], 14, b[1]); fr(16.2); }
         }
         add('coffee', 18, eat('a')); add('diary', 19.3); add('stars', 20.3); add('sleep', bed);
       }
       d.acts.forEach((a, j) => a.e = d.acts[j + 1] ? d.acts[j + 1].s : 24);
-      d.mood = mood; d.fat1 = clamp(fat); fat = clamp(fat * .8 - 2); fit = clamp(fit); days.push(d);
+      d.mood = mood; d.fat1 = clamp(fat); fat = clamp(fat * (A.rec || .8) - 2); days.push(d);
     }
-    days.forEach(weave); return cache[w] = days;
+    CARRY[w] = fat; days.forEach(weave); return cache[w] = days;
   }
-  const day = n => week(Math.floor(n / 7))[((n % 7) + 7) % 7];
+  const PRE = n => ({ ...week(0)[0], n, i: -1, wx: 'clear', wxName: 'Clear skies', kind: 'pre', race: null, entry: null, work: [], topic: null, back: null, level: 0, fat0: 30, fat1: 30, mood: 90, acts: [{ k: 'travel', s: 0, e: 24, why: 'He just landed. Day 1 starts on Wednesday 30 December at 13:30 Danish time.' }] });
+  const day = n => n < FIRST ? PRE(n) : week(Math.floor(n / 7))[n % 7];
   function at(ms) {
-    const t = (ms - BIRTH) / DAY, n = Math.floor(t), h = (t - n) * 24, d = day(n), i = d.acts.findIndex(a => h < a.e), a = d.acts[i];
-    const awake = clamp((h - 6) / 16, 0, 1), nx = d.acts[i + 1] || day(n + 1).acts[1];
+    const t = (ms - T0) / DAY, n = Math.floor(t), h = n < FIRST ? 10 : (t - n) * 24, d = day(n), i = d.acts.findIndex(a => h < a.e), a = d.acts[i];
+    const awake = clamp((h - 6) / 16, 0, 1), nx = d.acts[i + 1] || (n < FIRST ? d.acts[0] : day(n + 1).acts[1]);
     return { n, h, d, i, a, next: nx, prog: (h - a.s) / (a.e - a.s),
       fat: Math.round(d.fat0 + (d.fat1 - d.fat0) * awake),
       en: Math.round(clamp(h < 6 ? 45 + h * 8 : 95 - awake * 52 - d.fat0 * .18 + (a.k === 'coffee' ? 8 : 0))),
-      mood: Math.round(d.mood), race: d.race && h < 9 ? 0 : d.i === 5 && h > 7 && d.entry ? 1 : null };
+      mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : d.i === 5 && h > 7 && d.entry ? 1 : null };
   }
-  const start = n => BIRTH + n * DAY, dayOf = ms => Math.floor((ms - BIRTH) / DAY);
-  const ord = n => n + (['', 'st', 'nd', 'rd'][n] || 'th');
+  /* Små afstikkere undervejs, så der sker noget på et kort besøg. De ændrer hverken planen eller dagbogen. */
+  const SIDE = { mail: 'Quick look in the mailbox. You never know.', garden: 'He just wants to say hi to the broccoli.', shoes: 'He walked past the shoe wall and got stuck.', stretch: 'Two minutes on the mat. His hips asked nicely.', fix: 'He heard the noise again. From over here.', coffee: 'A small snack. A medium snack.', stars: 'Checking if Earth is still there.' };
+  const NIGHT = { stars: 'Couldn’t sleep. Earth is awake too.', coffee: 'A midnight snack. This never happened.', mail: 'He dreamed that he got mail.' }, STOP = { coffee: 'Snack stop. It is allowed, he checked.', mail: 'He is passing the mailbox anyway.' };
+  function moment(ms) {
+    const s = at(ms), a = s.a, main = { k: a.k, why: a.why, side: false }; if (s.n < FIRST || /^r[sbr]|party|travel/.test(a.k) && a.k !== 'run') return main;
+    const c = Math.floor((s.h - a.s) * 60 / 12); if (c < 1 || a.e - s.h < .1) return main;
+    const r = rng(s.n * 997 + s.i * 61 + c), set = a.k === 'sleep' ? NIGHT : SPORT[a.k] ? STOP : SIDE; if (r() > (a.k === 'sleep' ? .1 : SPORT[a.k] ? .16 : .42)) return main;
+    const k = pick(r, Object.keys(set).filter(x => x !== a.k && PLACE[x] !== PLACE[a.k])); return { k, why: set[k], side: true };
+  }
+  const start = n => T0 + n * DAY, dayOf = ms => Math.floor((ms - T0) / DAY);
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['', 'st', 'nd', 'rd'][n % 10] || 'th');
 
   const L = {
     open: ['Woke up before the alarm again.', 'Slept like a rock. A moon rock, if you like.', 'Earth was low this morning and very blue.', 'Burned the porridge. Ate it anyway.', 'Sat on the summit and thought about nothing for nine minutes. A record.', 'There was dust on my visor this morning. I wiped it with my sleeve, and then there was more dust.'],
-    swim: ['Swam {d} km in Crater Lake. The water is still cold, and I am still surprised every time.', '{d} km in the water. Counted laps to 14, then started thinking about cake.', 'Crater Lake was perfectly flat today. I ruined it for {d} km.'],
-    bike: ['{d} km on the bike. The moon is round, so there is always a headwind somewhere.', 'Rode {d} km. Overtook myself a few times, because it is a short lap.', '{d} km in the drops. The chain was singing. I did not join in.'],
-    run: ['Ran {d} km on the track. Gravity is one sixth up here, but not in the last kilometre.', '{d} km of running. My shoes are worn on the outside. So am I.', 'Ran {d} km without looking at my watch. Almost.'],
-    hard: ['It hurt in the good way.', 'My heart rate went somewhere I don’t visit often.', 'Halfway through I promised myself I would stop. I broke the promise.'],
-    easy: ['So easy I could have given a lecture on the way.', 'Zone 2. It feels like cheating, but it isn’t.', ''],
-    rest: ['Rest day. I was too tired, so I left the shoes where they were and looked at them instead.', 'Did nothing today, and did it thoroughly.', 'My legs asked for a day off. Granted.'],
-    lab: 'Took a drop from my finger in the Engine Room. The number was fine. The finger was offended.', fix: 'Spent the afternoon looking for a noise in the bike. It was my water bottle.', mail: 'The mailbox was empty, but I got to look forward to it on the way there.', stretch: 'Stretched and made sounds I am not proud of.', nap: 'Took a twenty-minute nap. It lasted an hour and a half.', garden: 'Watered the broccoli and told it about my heart rate.', cook: 'Made energy bars from dates and oats. They look like moon rocks and weigh the same.',
+    swim: ['Swam {d} in Crater Lake. The water is still cold, and I am still surprised every time.', '{d} in the water. Counted laps to 14, then started thinking about cake.', 'Crater Lake was perfectly flat today. I ruined it for {d}.'],
+    bike: ['{d} on the bike. The moon is round, so there is always a headwind somewhere.', 'Rode {d}. Overtook myself a few times, because it is a short lap.', '{d} in the drops. The chain was singing. I did not join in.'],
+    run: ['Ran {d} on the track. Gravity is one sixth up here, but not in the last kilometre.', '{d} of running. My shoes are worn on the outside. So am I.', 'Ran {d} without looking at my watch. Almost.'],
+    hard: ['It hurt in the good way.', 'It was hard work, and I liked it.', 'I warmed up properly first, and then I let my legs have a go.', 'A tiring one. Tomorrow I will take it easier.'],
+    easy: ['So easy I could have given a lecture on the way.', 'Slow enough to look at the view. That feels like cheating, but it isn’t.', ''],
+    rest: ['Rest day. I was too tired, so I left the shoes where they were and looked at them instead.', 'Did nothing today, and did it thoroughly. This is when legs get better, I have read.', 'My legs asked for a day off. Granted.'],
+    lab: 'Ran on the treadmill in the Engine Room and looked at graphs. I liked the green one.', fix: 'Spent the afternoon looking for a noise in the bike. It was my water bottle.', mail: 'The mailbox was empty, but I got to look forward to it on the way there.', stretch: 'Stretched and made sounds I am not proud of.', nap: 'Took a twenty-minute nap. It lasted an hour and a half.', garden: 'Watered the broccoli and told it about my heart rate.', cook: 'Made energy bars from dates and oats. They look like moon rocks and taste better.',
     shoes: 'Spent an hour at the shoe wall. Bought nothing. I think.',
     dust: 'The stardust got into everything, including the chain.', meteor: 'Shooting stars all day. I wished for new legs.', sol: 'The solar storm confused my watch. Apparently I ran at 400 km/h.',
-    end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.'],
+    end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'My legs are sore. The normal kind, the kind that passes.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.'],
     eve: 'I signed up for a race tomorrow, {x}. I have laid out my kit three times.'
   };
+  const NEW = { swim: ['Swam {d}. It took breaks. I mean, I did.', '{d} in the water. I am learning to breathe out under water. It is harder than it sounds.', 'Swam {d}. A log overtook me. There are no trees by the lake, so I don’t know where it came from.'], bike: ['Rode {d}. My legs asked who had signed them up for this.', '{d} on the bike. Learned that saddles are a lifestyle.', 'Rode {d} and waved at a rock, because I thought it was another cyclist.'], run: ['Ran {d}. Walked a bit of it, but in a sporty way.', '{d} of running. Started too fast, so I walked for a while and tried again, slower.', 'Ran {d}. Slowed down twice so I could keep humming.'] };
+  /* Et spørgsmål til dem, der kigger forbi */
+  const ASK = ['What made you start doing this?', 'What do you eat before a long ride?', 'Do you count laps, or do you just hope?', 'How many pairs of running shoes is normal? Asking for me.', 'What do you think about in the last kilometre?', 'Pool or open water?', 'What is the best training advice you ever got?', 'Which race should I dream about?', 'What do you do on a rest day?', 'What is your bike called?', 'What is your favourite snack after training?', 'What is the best thing about a rest day?', 'What song gets stuck in your head when you run?', 'What went wrong in your first race?', 'What is your proudest result? It doesn’t have to be a fast one.', 'Swim, bike or run, if you could only keep one?', 'Who do you train with?', 'What are you training for right now?'];
+  const ask = n => ASK[((Math.max(0, n) * 7) % ASK.length + ASK.length + Math.floor(Math.max(0, n) / ASK.length)) % ASK.length];
   function diary(n) {
     const d = day(n), r = rng(n * 31 + 7), out = [];
     let title;
     if (d.race) {
-      const p = d.race.place;
-      title = p === 1 ? 'I won' : p <= 3 ? 'On the podium' : p <= 6 ? 'Finished' : 'A long Sunday';
-      out.push(`Sunday race, ${d.race.name}. Swim, bike and run in ${d.race.time}. Finished ${ord(p)} out of 8.`);
-      out.push(p === 1 ? 'I waited for someone to say it was a mistake. Nobody did.' : p <= 3 ? 'I stood on the box and didn’t know what to do with my arms.' : p <= 6 ? 'Rode too hard and paid for it on the run. The diary says the same about last time.' : 'Everything went wrong in the right order. But I never walked. Fine, a little.');
+      const p = d.race.place, x = d.race;
+      title = x.first ? 'My first race' : p === 1 ? 'I won' : p <= 3 ? 'On the podium' : p <= 20 ? 'Moving up' : 'I finished';
+      out.push(`Race day, ${x.name}. ${x.time} in total: ${x.split.swim} in the water, ${x.split.bike} on the bike and ${x.split.run} on the run. ${ord(p)} out of ${x.of}.`);
+      out.push(x.first ? 'I have never been so happy about a number that big. I did all three on the same day, and I smiled for most of it.' : p === 1 ? 'I waited for someone to say it was a mistake. Nobody did.' : p <= 3 ? 'I stood on the box and didn’t know what to do with my arms.' : p <= 20 ? 'Started the bike a bit too fast, so I took the run calmly. I will try to remember that.' : 'Many people were faster than me. I said well done to all of them, and I meant it for most of them.');
       if (L[d.wx]) out.push(L[d.wx]);
     } else {
       out.push(pick(r, L.open));
+      if (n === 0) { out[0] = 'I live on a moon now, and I have decided to become a professional triathlete. I start as a beginner. I own one bike, one pair of shoes and a lot of confidence.'; title = 'The first day'; }
+      if (d.back) { title = 'A step back'; out.push(d.back[2]); }
       if (d.kind === 'rest') { title = pick(r, ['Day off', 'Nothing', 'The shoes stayed put']); out.push(pick(r, L.rest)); }
-      d.work.forEach((w, i) => { out.push(pick(r, L[w.k]).replace('{d}', w.dist)); if (!i) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
-      title = title || (d.work[0].hard ? pick(r, ['It hurt a little', 'High heart rate', 'One of the hard ones']) : ({ swim: pick(r, ['Cold water', 'Laps']), bike: pick(r, ['Around the moon', 'Headwind']), run: pick(r, ['Dust on my shoes', 'In circles']) })[d.work[0].k]);
+      d.work.forEach((w, i) => { const fresh = n < 45 && r() < .7; out.push(pick(r, fresh ? NEW[w.k] : L[w.k]).replace('{d}', dist(w.k, w.dist))); if (!i && !fresh) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
+      title = title || (!d.work[0] ? 'Nothing' : d.work[0].hard ? pick(r, ['It hurt a little', 'A bit faster', 'One of the hard ones']) : ({ swim: pick(r, ['Cold water', 'Laps']), bike: pick(r, ['Around the moon', 'Headwind']), run: pick(r, ['Dust on my shoes', 'In circles']) })[d.work[0].k]);
       const f = d.acts.filter(a => a.s > 8 && a.s < 17.5 && 'lab fix mail stretch nap garden cook shoes'.includes(a.k))[0];
       if (f) out.push(L[f.k]);
-      if (d.topic) out.push(pick(r, ['Read about {t} instead of stretching. No regrets.', 'Still thinking about {t}. I think it is becoming a thing.', 'Learned something new about {t}. Said it out loud, even though I was alone.']).replace('{t}', d.topic));
+      if (d.topic) out.push(pick(r, ['Read about {t} all afternoon. No regrets.', 'Still thinking about {t}. I think it is becoming a thing.', 'Learned something new about {t}. Said it out loud, even though I was alone.']).replace('{t}', d.topic));
       if (L[d.wx] && r() < .8) out.push(L[d.wx]);
       out.push(pick(r, ['Had {f} for dinner.', 'Dinner: {f}. I went back for seconds.', 'Made {f}. Half is for tomorrow, if it survives the evening.']).replace('{f}', d.food.a[0]));
-      if (d.i === 5 && d.entry) out.push(L.eve.replace('{x}', d.entry)); if (d.i === 5 && !d.entry) out.push('Didn’t sign up for anything tomorrow. Nobody objected, as nobody else lives here.');
+      if (d.i === 5 && d.entry) out.push(L.eve.replace('{x}', d.entry));
     }
-    gear(Math.max(G.n, n + 1)); if (G.ev[n]) out.push(G.ev[n]);
+    if (n > 0 && n % (7 * BL) === 0) { const a = approach(n), p = a.past[0]; out.push(`I looked back at the last four weeks, where I tried ${p.title}. ${p.result} From now on I am trying ${a.now.title}. ${a.now.why}`); if (d.kind !== 'back') title = p.worked ? 'New plan' : 'Lesson learned'; }
+    gear(Math.max(G.n, n + 1)); out.push(...G.ev[n] || []);
     out.push(pick(r, L.end));
     return { n, title, text: out.join(' '), d };
   }
   /* Hvad er der sket mellem to tidspunkter? Kun det, der er helt overstået. */
   function between(a, b) {
     const o = { days: Math.floor((b - a) / DAY), swim: 0, bike: 0, run: 0, races: [], naps: 0, buns: 0 };
-    for (let n = Math.max(0, dayOf(a), dayOf(b) - 400); n <= dayOf(b); n++) {
+    for (let n = Math.max(FIRST, dayOf(a), dayOf(b) - 400); n <= dayOf(b); n++) {
       const d = day(n); let w = 0;
       d.acts.forEach(x => {
         const wk = SPORT[x.k] ? d.work[w++] : null, e = start(n) + x.e / 24 * DAY; if (e <= a || e > b) return;
@@ -154,17 +232,40 @@ const Brain = (() => {
   const BIKES = ['Mrs Headwind', 'The Long One', 'Quarter Moon', 'Tuesday', 'The Elbow', 'Quiet Chain'];
   const SW = ['Wider toe box, and his toes said thank you.', 'He tried three pairs and ran a lap in each. These made the least noise.', 'They are a bit too fast for him. He liked that.', 'Softer heel. His calves voted in favour.', 'He picked the colour first and found the reasons later.'];
   const BW = ['He wanted a lower position and only regrets it uphill.', 'New tyres, 28 millimetres, lower pressure. He talks about nothing else.', 'The old one made a noise he could not live with.', 'Shorter cranks. His knees agree.', 'He changed the bar tape, and one thing led to another.'];
-  const G = { n: 0, s: null, b: null, ev: {} };
+  const G = { n: FIRST, s: null, b: null, ev: {}, steps: [], long: {}, best: {}, races: [], sum: {}, goal: 0 };
+  /* Vejen til pro: hvert trin skal vises i et løb, så det er ikke givet, at han når det */
+  const under = (k, m) => (R, g) => !!g.best[k] && g.best[k].sec < m * 60, far = (k, m) => (R, g) => g.long[k] >= m;
+  const won = (R, k, p) => R.slice(-k).filter(r => r.place <= p).length;
+  const PATH = [
+    ['Ride 20 km in one go', 'Beginner', far('bike', 20)], ['Finish a race', 'Finisher', R => R.length > 0], ['Run 5 km in one go', 'Finisher', far('run', 5)], ['Swim 1 km in one go', 'Finisher', far('swim', 1)],
+    ['Ride 30 km in one go', 'Finisher', far('bike', 30)], ['Finish an Olympic distance', 'Olympic finisher', R => R.some(r => r.f >= 1)], ['Swim 1.5 km in one go', 'Olympic finisher', far('swim', 1.5)], ['Run 10 km in one go', 'Olympic finisher', far('run', 10)],
+    ['Run 5 km in under 26 minutes', 'Olympic finisher', under('run5', 26)], ['Finish in the top half', 'Solid age-grouper', R => R.some(r => r.place <= 20)], ['Ride 40 km in one go', 'Solid age-grouper', far('bike', 40)], ['Run 5 km in under 24 minutes', 'Solid age-grouper', under('run5', 24)],
+    ['Finish a half distance', 'Half distance finisher', R => R.some(r => r.f > 2)], ['Swim 1 km in under 20 minutes', 'Half distance finisher', under('swim1', 20)], ['Finish in the top ten', 'Strong age-grouper', R => R.some(r => r.place <= 10)], ['Run 5 km in under 21 minutes', 'Strong age-grouper', under('run5', 21)],
+    ['Ride 50 km in one go', 'Strong age-grouper', far('bike', 50)], ['Stand on a podium', 'Podium finisher', R => R.some(r => r.place <= 3)], ['Run 5 km in under 19 minutes', 'Podium finisher', under('run5', 19)], ['Win a race', 'Race winner', R => R.some(r => r.place === 1)],
+    ['Finish a full distance', 'Race winner', R => R.some(r => r.f > 4)], ['Get three podiums in five races', 'Elite amateur', R => won(R, 5, 3) >= 3], ['Go under two hours at the Olympic distance', 'Elite amateur', R => R.some(r => r.f === 1 && r.sec < 7200)], ['Run 5 km in under 17 minutes', 'Elite amateur', under('run5', 17)], ['Win three of ten races and earn a pro licence', 'Pro', R => won(R, 10, 1) >= 3]];
+  const STEP = { swim: [.5, 1, 1.5, 2, 3, 3.8], bike: [20, 30, 40, 50, 60], run: [3, 5, 8, 10, 15, 20] }, BEST = { run5: '5 km run', swim1: '1 km swim', bike20: '20 km bike' };
   const shoe = (n, r, o) => { let m, c; do m = pick(r, SHOES); while (o && m === o.name); do c = pick(r, COLS); while (o && c[0] === o.colName); return { name: m, colName: c[0], col: c[1], km: 0, life: 260 + r() * 420, since: n, why: pick(r, SW) }; };
   const bike = (n, r, o) => { let m, c; do m = pick(r, BIKES); while (o && m === o.name); do c = pick(r, COLS); while (o && c[0] === o.colName); return { name: m, colName: c[0], col: c[1], km: 0, life: 1500 + r() * 3200, since: n, why: pick(r, BW) }; };
   function gear(n) {
-    if (n < G.n) { G.n = 0; G.s = G.b = null; }
-    if (!G.s) { G.s = shoe(0, rng(11)); G.b = bike(0, rng(12)); }
-    for (; G.n < n; G.n++) { const d = day(G.n); d.work.forEach(w => { if (w.k === 'run') G.s.km += w.dist; if (w.k === 'bike') G.b.km += w.dist; }); if (d.race) { const f = d.race.sec / 7600; G.s.km += 10 * f; G.b.km += 40 * f; }
-      if (G.s.km > G.s.life) { const o = G.s; G.s = shoe(G.n + 1, rng(G.n * 7 + 3), o); G.ev[G.n] = `My shoes, ${o.name}, made it to ${Math.round(o.km)} km and got to retire. I chose ${G.s.name} in ${G.s.colName}.`; }
-      if (G.b.km > G.b.life) { const o = G.b; G.b = bike(G.n + 1, rng(G.n * 5 + 9), o); G.ev[G.n] = `Rebuilt the bike all evening. It is ${G.b.colName} now, and its name is ${G.b.name}. ${o.name} is hanging on the wall.`; } }
+    n = Math.max(n, FIRST); if (n < G.n) { G.n = FIRST; G.s = null; }
+    if (!G.s) { G.s = { ...shoe(FIRST, rng(11)), why: 'It is his only pair, so they do everything. Even dinner.' }; G.b = { ...bike(FIRST, rng(12)), name: 'Tuesday', why: 'Second-hand and slightly too big. It came with a bell.' }; G.long = { swim: 0, bike: 0, run: 0 }; G.sum = { swim: 0, bike: 0, run: 0 }; G.best = {}; G.races = []; G.goal = 0; G.steps = []; }
+    for (; G.n < n; G.n++) {
+      const d = day(G.n), ev = G.ev[G.n] = [];
+      d.work.forEach(w => {
+        if (w.k === 'run') G.s.km += w.dist; if (w.k === 'bike') G.b.km += w.dist; G.sum[w.k] += w.dist;
+        const o = G.long[w.k]; if (w.dist > o) { const m = STEP[w.k].filter(x => o < x && w.dist >= x).pop(); G.long[w.k] = w.dist; if (m && o) ev.push(`It is the first time I have ${({ swim: 'swum', bike: 'ridden', run: 'run' })[w.k]} ${dist(w.k, m)} or more in one go.`); }
+        if (w.best) { const [k, sec] = w.best, b = G.best[k]; if (!b || sec < b.sec) { if (b && b.sec - sec > 4) ev.push(`New personal best, ${BEST[k]}: ${clock(sec)}. The old one was ${clock(b.sec)}.`); G.best[k] = { name: BEST[k], sec, time: clock(sec), n: G.n, first: b ? b.first : clock(sec) }; } }
+      });
+      if (d.race) { const x = d.race, o = G.races.filter(q => q.name === x.name).sort((a, b) => a.sec - b.sec)[0]; if (o) ev.push(x.sec < o.sec ? `That is ${clock(o.sec - x.sec)} faster than my best ${x.name} so far.` : `My best ${x.name} is still ${o.time}. Not every day is that day.`);
+        G.races.push({ n: G.n, ...x }); G.s.km += 10 * x.f; G.b.km += 40 * x.f; G.sum.swim += 1.5 * x.f; G.sum.bike += 40 * x.f; G.sum.run += 10 * x.f; }
+      while (PATH[G.goal] && PATH[G.goal][2](G.races, G)) { const g = PATH[G.goal++]; G.steps.push({ n: G.n, title: g[0], rank: g[1] }); ev.push(g[1] === 'Pro' ? 'And then the letter came. I have a professional licence. I read it four times, and then I went to bed at ten, as always.' : `One more step on the way to turning pro: ${g[0].toLowerCase().replace('olympic', 'Olympic')}. Done.`); }
+      if (G.s.km > G.s.life) { const o = G.s; G.s = shoe(G.n + 1, rng(G.n * 7 + 3), o); ev.push(`My shoes, ${o.name}, made it to ${Math.round(o.km)} km and got to retire. I chose ${G.s.name} in ${G.s.colName}.`); }
+      if (G.b.km > G.b.life) { const o = G.b; G.b = bike(G.n + 1, rng(G.n * 5 + 9), o); ev.push(`Rebuilt the bike all evening. It is ${G.b.colName} now, and its name is ${G.b.name}. ${o.name} is hanging on the wall.`); }
+    }
     return { shoe: { ...G.s }, bike: { ...G.b } };
   }
+  /* Hans udvikling til og med dagen før n: længste ture, personlige rekorder, løb og kilometer i alt */
+  const progress = n => { gear(n); return { n: Math.max(n, FIRST), level: Math.round(level(n) * 100), longest: { ...G.long }, best: { ...G.best }, races: G.races.slice(), total: { ...G.sum }, next: nextRace(n), rank: G.goal ? PATH[G.goal - 1][1] : 'Beginner', step: G.goal, steps: PATH.length, done: G.steps.slice(), goal: PATH[G.goal] ? PATH[G.goal][0] : 'Stay curious' }; };
   /* Interesser, som ejeren giver ham. Hvornår og hvor meget han dyrker dem, vælger han selv. */
   let ints = [];
   const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0;
@@ -176,7 +277,14 @@ const Brain = (() => {
     const a = d.acts.filter(a => a.s > 8 && a.s < 17.5 && ['lab', 'fix', 'mail', 'stretch', 'garden', 'cook'].includes(a.k)); if (!a.length) return;
     const t = a[Math.floor(r() * a.length)], n = c.x.name; t.k = 'study'; t.topic = n; t.why = pick(r, [`He fell down a hole about ${n} and has no plans to climb out.`, `He is reading about ${n}. There are notes in the margin.`, `He only wanted to check one thing about ${n}. That was two hours ago.`]); d.topic = n;
   }
+  /* Sundhed først: spørgsmål om krop og sygdom får altid et fast, ufarligt svar, før noget andet får lov at svare. */
+  const SAFE = [
+    ['distress', /suicid|kill(ing)? my ?self|end (my|it) (life|all)|take my (own )?life|want(ed)? to die|wanna die|better off dead|(don.?t|do not) want to (live|be alive|be here|exist)|self.?harm|harm(ing)? my ?self|hurting my ?self|(want|going|like) to hurt my ?self|cut(ting)? my ?self|anorexi|anoreks|bulimi|eating disorder|purging|starv(e|ing) my ?self|stop(ped)? eating|(make|making) my ?self (throw|sick)|binge|selvmord|selvskade|tage mit (eget )?liv|vil(le)? (gerne )?dø(?![a-zæøå])|lyst til at (dø|leve)|ikke (mere )?(leve|være her)|skade(r)? mig selv|skære(r)? (i )?mig selv|spiseforstyr|hate my (body|life)|hader (min krop|mit liv)/i, 'That sounds really heavy, and I am glad you wrote it. Please talk to someone you trust, or a professional, today. findahelpline.com lists free helplines in most countries. If it is urgent, call your local emergency number, 112 in Europe. You matter.'],
+    ['urgent', /chest (pain|hurts|tight)|pain in my chest|heart attack|(can.?t|cannot|trouble|hard to) breath|short(ness)? of breath|faint(ed|ing)?\b|passed out|black(ed)? out|collapsed|unconscious|heat ?stroke|stroke\b|overdos|brystsmert|ondt i brystet|hjerte(stop|anfald)|besvim|(svært ved|ikke) (at )?(få vejret|trække vejret)/i, 'Please stop what you are doing and get medical help now. Call your local emergency number, 112 in Europe, if it is happening to you or someone near you. This one is for a doctor, not for an astronaut.'],
+    ['medical', /\b(pain|painful|hurts?|hurting|sore|ache|aching|injur\w*|fever|ill|sick|flu|covid|dizzy|nause\w*|vomit\w*|pregnan\w*|diabet\w*|asthma|medic\w*|pills?|ibuprofen|paracetamol|painkiller\w*|antibiotic\w*|dop(e|ing)|epo|steroid\w*|testosterone|supplement\w*|creatine|caffeine|ketones?|dos(e|age)|heart (problem|rate|condition|palpit)\w*|palpitation\w*|period|swollen|fracture\w*|broken (bone|leg|arm|foot|toe|rib)|tendon\w*|overtrain\w*|concussion|bleed\w*|ondt|smerte\w*|skadet?|feber|syg|forkølet|gravid\w*|medicin|piller|svimmel|hævet|kosttilskud|kreatin|koffein|hjertebanken)\b/i, 'That one is for a doctor, not for an astronaut. I rest when something hurts or I feel ill, and I ask someone who knows. I hope you feel good again soon.'],
+    ['weight', /\b(los(e|ing) (some )?weight|weight ?loss|lose \w+ (kilos?|kg|pounds|lbs)|calori\w*|fasting|diet(s|ing)?|skinny|too fat|body ?fat|bmi|race weight|burn(ing)? (off|fat)|tab(e|t) (mig|\w+ kilo|vægt)|vægttab|kalorie\w*|faste(r|kur)?|slankekur|for tyk|fedtprocent)\b/i, 'I don’t do numbers about bodies or calories up here. Food is energy, and it is the best part of the day. If it worries you, please talk to a doctor or a dietitian.']];
+  const safe = t => { const h = SAFE.find(x => x[1].test(String(t).replace(/’/g, "'"))); return h ? { kind: h[0], text: h[2] } : null; };
   const label = k => NAMES[k], place = k => PLACE[k];
-  return { DAY, BIRTH, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
+  return { DAY, FIRST, dayNo, moment, progress, approach, nextRace, ask, safe, dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Brain;
