@@ -1,1 +1,1 @@
-{"name":"bobbygoesto","private":true,"type":"module","scripts":{"deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.60.0"}}
+{"name":"bobbygoesto","private":true,"scripts":{"deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.60.0"}}

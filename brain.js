@@ -9,9 +9,9 @@ const Brain = (() => {
   const NAMES = {
     sleep: 'sleeping', zen: 'meditating on the summit', coffee: 'eating at The Carb Bar', swim: 'swimming in Crater Lake', bike: 'cycling around the moon', run: 'running on the track',
     lab: 'testing himself in the Engine Room', garden: 'tending the kitchen garden', cook: 'cooking', fix: 'tinkering in the workshop', mail: 'checking the mailbox', stretch: 'stretching', nap: 'taking a nap', diary: 'writing in his diary', study: 'reading', shoes: 'looking at shoes', stars: 'watching Earth',
-    rswim: 'in the water, racing', rbike: 'on the bike, racing', rrun: 'running for the finish', travel: 'travelling', party: 'celebrating that he finished'
+    rswim: 'in the water, racing', rbike: 'on the bike, racing', rrun: 'running for the finish', build: 'building', use: 'enjoying something he built', travel: 'travelling', party: 'celebrating that he finished'
   };
-  const PLACE = { sleep: 'bed', nap: 'bed', zen: 'the summit', coffee: 'The Carb Bar', swim: 'Crater Lake', bike: 'the Moon Road', run: 'the track', lab: 'the Engine Room', garden: 'the garden', cook: 'the garden', fix: 'the workshop', mail: 'the mailbox', stretch: 'the mat', diary: 'his desk', study: 'his desk', shoes: 'the shoe wall', stars: 'the telescope', rswim: 'the races', rbike: 'the races', rrun: 'the finish', travel: 'Earth', party: 'the finish' };
+  const PLACE = { sleep: 'bed', nap: 'bed', zen: 'the summit', coffee: 'The Carb Bar', swim: 'Crater Lake', bike: 'the Moon Road', run: 'the track', lab: 'the Engine Room', garden: 'the garden', cook: 'the garden', fix: 'the workshop', mail: 'the mailbox', stretch: 'the mat', diary: 'his desk', study: 'his desk', shoes: 'the shoe wall', stars: 'the telescope', rswim: 'the races', rbike: 'the races', rrun: 'the finish', build: 'the building site', use: 'the moon', travel: 'Earth', party: 'the finish' };
   const FOOD = {
     m: [['porridge with blueberries and walnuts', 'Oats are slow energy, and he is happy to wait.'], ['skyr with banana, honey and rye crumble', 'Protein first, so that is out of the way.'], ['rye bread with egg and tomato', 'Fibre and protein. His stomach is a big fan.'], ['chia pudding with raspberries', 'It looks like something from Crater Lake, but it tastes good.']],
     r: [['a roll with cottage cheese and jam', 'Carbs and protein after training. He is very punctual about it.'], ['a cinnamon bun and a glass of milk', 'He says it counts as recovery.'], ['rice with egg and soy sauce', 'Salt, carbs and protein in one bowl.'], ['a spinach and mango smoothie', 'It is green, and he is proud of that.']],
@@ -80,10 +80,10 @@ const Brain = (() => {
   const level = n => { const w = Math.floor(Math.max(0, n) / 7); sim(w); return 1 - Math.exp(-X[w] / TAU); };
   let real = [];
   const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0, one = (t, m) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, m), stamp = d => Date.parse(d + 'T00:00:00Z');
-  const setReal = o => { X.length = 1; ST.length = GO.length = HAB.length = CARRY.length = 0; BLK.length = 1; BLK[0].ratio = null; for (const k in cache) delete cache[k]; G.n = FIRST; G.s = null; G.ev = {}; real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), dist: x.dist, begin: Date.parse(x.start) || 0, offAt: x.off === true ? 1 : stamp(x.off) || 0 })); };
+  const setReal = o => { X.length = 1; ST.length = BU.length = HE.length = GO.length = HAB.length = CARRY.length = 0; BLK.length = 1; BLK[0].ratio = null; for (const k in cache) delete cache[k]; G.n = FIRST; G.s = null; G.ev = {}; real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news', 'athlete'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), questions: (Array.isArray(x.questions) ? x.questions : []).slice(0, 6).map(q => one(q, 120)).filter(Boolean), answers: (Array.isArray(x.answers) ? x.answers : []).slice(0, 12).filter(a => a && a.q && a.a).map(a => ({ q: one(a.q, 160), a: one(a.a, 800) })), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), dist: x.dist, begin: Date.parse(x.start) || 0, offAt: x.off === true ? 1 : stamp(x.off) || 0 })); };
   const days = (n, date) => Math.round((stamp(date) - start(n)) / DAY);
   const known = n => real.filter(x => !(x.offAt && x.offAt <= start(n)) && x.from <= start(n) && (x.type !== 'race' || x.date && days(n, x.date) > 0));
-  const likes = (n, type) => known(n).filter(x => !type || x.type === type).map(x => ({ ...x, away: x.date ? days(n, x.date) : null, like: rng(hash(x.id) % 99991)() })).sort((a, b) => b.like - a.like);
+  const likes = (n, type) => known(n).filter(x => type ? x.type === type : x.type !== 'athlete').map(x => ({ ...x, away: x.date ? days(n, x.date) : null, like: rng(hash(x.id) % 99991)() })).sort((a, b) => b.like - a.like);
   function earth(n) {
     const r = rng(n * 23 + 19), l = likes(n); if (n < 15 || !l.length || r() > .2) return ''; const x = l[Math.floor(r() * r() * l.length)];
     return x.type === 'race' ? `Looked at a race on Earth: ${x.name}${x.where ? ', ' + x.where : ''}. ${x.fact} It is ${x.away} of my days away. I am only looking. For now.` : x.type === 'news' ? `News from Earth: ${x.fact}` : `Spent a while looking at the ${x.name}. ${x.fact} I didn’t buy anything. I just looked, for a long time.`;
@@ -163,7 +163,7 @@ const Brain = (() => {
       d.acts.forEach((a, j) => a.e = d.acts[j + 1] ? d.acts[j + 1].s : 24);
       d.mood = mood; d.fat1 = clamp(fat); fat = clamp(fat * (A.rec || .8) - 2); days.push(d);
     }
-    CARRY[w] = fat; days.forEach(weave); return cache[w] = days;
+    CARRY[w] = fat; days.forEach(weaveBuild); days.forEach(weave); return cache[w] = days;
   }
   const PRE = n => ({ ...week(0)[0], n, i: -1, wx: 'clear', wxName: 'Clear skies', kind: 'pre', race: null, entry: null, work: [], topic: null, back: null, level: 0, fat0: 30, fat1: 30, mood: 90, acts: [{ k: 'travel', s: 0, e: 24, why: 'He just landed. Day 1 starts on 30 December at 12:30 UTC.' }] });
   const day = n => n < FIRST ? PRE(n) : week(Math.floor(n / 7))[n % 7];
@@ -178,9 +178,10 @@ const Brain = (() => {
   const SIDE = { mail: 'Quick look in the mailbox. You never know.', garden: 'He just wants to say hi to the broccoli.', shoes: 'He walked past the shoe wall and got stuck.', stretch: 'Two minutes on the mat. His hips asked nicely.', fix: 'He heard the noise again. From over here.', coffee: 'A small snack. A medium snack.', stars: 'Checking if Earth is still there.' };
   const NIGHT = { stars: 'Couldn’t sleep. Earth is awake too.', coffee: 'A midnight snack. This never happened.', mail: 'He dreamed that he got mail.' }, STOP = { coffee: 'Snack stop. It is allowed, he checked.', mail: 'He is passing the mailbox anyway.' };
   function moment(ms) {
-    const s = at(ms), a = s.a, main = { k: a.k, why: a.why, side: false }; if (s.n < FIRST || /^r[sbr]|party|travel/.test(a.k) && a.k !== 'run') return main;
+    const s = at(ms), a = s.a, main = { k: a.k, item: a.item, why: a.why, side: false }; if (s.n < FIRST || /^r[sbr]|party|travel/.test(a.k) && a.k !== 'run') return main;
     const c = Math.floor((s.h - a.s) * 60 / 12); if (c < 1 || a.e - s.h < .1) return main;
     const r = rng(s.n * 997 + s.i * 61 + c), set = a.k === 'sleep' ? NIGHT : SPORT[a.k] ? STOP : SIDE; if (r() > (a.k === 'sleep' ? .1 : SPORT[a.k] ? .16 : .42)) return main;
+    if (set === SIDE && s.n >= B0) { const b = world(s.n).filter(b => b.done); if (b.length && rng(s.n * 389 + s.i * 17 + c)() < .4) { const x = b[(s.n * 7 + c * 3 + s.i) % b.length]; return { k: 'use', item: x.id, why: x.use, side: true }; } }
     const k = pick(r, Object.keys(set).filter(x => x !== a.k && PLACE[x] !== PLACE[a.k])); return { k, why: set[k], side: true };
   }
   const start = n => T0 + n * DAY, dayOf = ms => Math.floor((ms - T0) / DAY);
@@ -243,6 +244,8 @@ const Brain = (() => {
     { const g = nextRace(n); if (g && g.chosen === n) { title = 'I picked a race'; out.push(`I have picked a race: ${g.name}, ${g.dist === 'sprint' ? 'a sprint' : g.dist === 'olympic' ? 'an Olympic distance race' : `a ${g.distance} race`}${g.where ? ' in ' + g.where : ''}. ${g.fact} It is ${g.earthDays} Earth days away, which is ${g.away} days for me. I will take the rocket down there. Now I just have to learn how to do it.`); }
       else if (g && g.away > 1 && n % 7 === 0 && !d.back) out.push(`${g.away} of my days to ${g.name}, ${g.earthDays} on Earth. ${PH[g.phase].t}: ${PH[g.phase].x[0].toLowerCase() + PH[g.phase].x.slice(1)}`); }
     if (n > 0 && n % (7 * BL) === 0) { const a = approach(n), p = a.past[0]; out.push(`I looked back at the last four weeks, where I tried ${p.title}. ${p.result} From now on I am trying ${a.now.title}. ${a.now.why}`); if (d.kind !== 'back') title = p.worked ? 'New plan' : 'Lesson learned'; }
+    if (n >= B0) { const b = world(n).find(b => b.start === n || b.end === n); if (b) { if (b.end === n) { if (d.kind !== 'back' && !d.race) title = 'I built something'; out.push(`I have finished ${b.name}. ${b.ok}`); } else out.push(`I have started building ${b.name}. ${b.why}`); }
+      const h = hero(n); if (h) { if (h.n === n) out.push(`I have been reading about ${h.name}. ${h.fact} I look up to that.`); else if (h.questions.length && (n - h.n) % 11 === 5) out.push(`If I ever met ${h.name}, I would ask: “${h.questions[Math.floor((n - h.n) / 11) % h.questions.length]}” I have written it down, just in case.`); } }
     const e = earth(n); if (e) out.push(e);
     gear(Math.max(G.n, n + 1)); out.push(...G.ev[n] || []);
     out.push(n < 15 ? pick(r, L.end) : !d.back && d.work.some(w => w.hard) && r() < .3 ? 'My legs are sore. The normal kind, the kind that passes.' : turn(MORE.end, n));
@@ -310,7 +313,51 @@ const Brain = (() => {
     ['medical', /\b(pain|painful|hurts?|hurting|sore|ache|aching|injur\w*|fever|ill|sick|flu|covid|dizzy|nause\w*|vomit\w*|pregnan\w*|diabet\w*|asthma|medic\w*|pills?|ibuprofen|paracetamol|painkiller\w*|antibiotic\w*|dop(e|ing)|epo|steroid\w*|testosterone|supplement\w*|creatine|caffeine|ketones?|dos(e|age)|heart (problem|rate|condition|palpit)\w*|palpitation\w*|period|swollen|fracture\w*|broken (bone|leg|arm|foot|toe|rib)|tendon\w*|overtrain\w*|concussion|bleed\w*|schmerz\w*|verletz\w*|krank|fieber|dolor|lesi[oó]n|enfermo|douleur|bless[ée]\w*|malade|sjuk|skadad|ondt|smerte\w*|skadet?|feber|syg|forkølet|gravid\w*|medicin|piller|svimmel|hævet|kosttilskud|kreatin|koffein|hjertebanken)\b/i, 'That one is for a doctor, not for an astronaut. I rest when something hurts or I feel ill, and I ask someone who knows. I hope you feel good again soon.'],
     ['weight', /\b(los(e|ing) (some )?weight|weight ?loss|lose \w+ (kilos?|kg|pounds|lbs)|calori\w*|fasting|diet(s|ing)?|skinny|too fat|body ?fat|bmi|race weight|burn(ing)? (off|fat)|tab(e|t) (mig|\w+ kilo|vægt)|vægttab|kalorie\w*|faste(r|kur)?|slankekur|for tyk|fedtprocent)\b/i, 'I don’t do numbers about bodies or calories up here. Food is energy, and it is the best part of the day. If it worries you, please talk to a doctor or a dietitian.']];
   const safe = t => { const h = SAFE.find(x => x[1].test(String(t).replace(/’/g, "'"))); return h ? { kind: h[0], text: h[2] } : null; };
+  // Things Bobby can build, in no fixed order: he chooses. Never remove or rename an id. New things need a "from" day later than today, so the past stays the same.
+  const CAT = [
+    { id: 'lamps', t: 'lamps along the Moon Road', d: 5, tag: 'bikes', on: 'bike', why: 'It gets dark early on the far side.', ok: 'I can see where I am going now. That changes a lot.', use: 'He is counting his lamps. All of them are on.' },
+    { id: 'buoys', t: 'buoys in Crater Lake', d: 4, tag: 'triathlon', on: 'swim', why: 'I keep swimming in shapes that are not straight.', ok: 'Four buoys. I touched every one of them and said hello.', use: 'He is checking that the buoys are still there.' },
+    { id: 'trees', t: 'a small forest', d: 9, tag: 'health and sleep', on: 'rest', why: 'I missed having something to run past.', ok: 'Eighteen trees. They are small, but so is the moon.', use: 'He is walking between his trees and telling them they look tall.' },
+    { id: 'bench', t: 'a bench with a view of Earth', d: 3, tag: 'health and sleep', on: 'rest', why: 'I have been sitting on a rock.', ok: 'It fits one and a half astronauts.', use: 'He is sitting on his bench and looking at Earth.' },
+    { id: 'jetty', t: 'a jetty at the lake', d: 7, tag: 'triathlon', on: 'swim', why: 'Getting into the lake has never looked elegant.', ok: 'Now I can walk into the cold water with dignity.', use: 'He is standing on the jetty, thinking about the water temperature.' },
+    { id: 'roof', t: 'a greenhouse roof over the garden', d: 9, tag: 'food', on: 'food', why: 'The stardust gets into the lettuce.', ok: 'The broccoli has a roof. I think it stands a little straighter.', use: 'He is polishing the greenhouse so the broccoli can see out.' },
+    { id: 'gate', t: 'a finish gate', d: 6, tag: 'triathlon', on: 'pace', why: 'I need to practise finishing.', ok: 'I ran through it eleven times. I won every time.', use: 'He is running through his finish gate with his arms up, just to practise.' },
+    { id: 'fire', t: 'a fire pit', d: 4, tag: 'food', on: 'food', why: 'I want to know if bananas can be grilled.', ok: 'Bananas can be grilled.', use: 'He is making sure the fire pit is still good for bananas.' },
+    { id: 'gym', t: 'a small gym', d: 14, tag: 'triathlon', on: 'strong', why: 'I have been lifting the sofa.', ok: 'One bar, two weights and a mirror I pretend not to look in.', use: 'He is tidying the weights by colour.' },
+    { id: 'hens', t: 'a house for hens', d: 10, tag: 'food', on: 'food', why: 'I like eggs, and I like company.', ok: 'Three hens moved in. They have not asked about my times.', use: 'He is talking to the hens. They are good listeners.' },
+    { id: 'shed', t: 'a bike shed', d: 11, tag: 'bikes', on: 'gear', why: 'The bike sleeps outside, and I feel bad about it.', ok: 'The bike has its own door now. I knock.', use: 'He is saying good night to the bike, even if it is noon.' },
+    { id: 'mast', t: 'a radio mast', d: 8, tag: 'triathlon', on: 'late', why: 'I want to hear what is happening down on Earth.', ok: 'I can hear Earth. It mostly plays music.', use: 'He is listening to the radio from Earth.' },
+    { id: 'sauna', t: 'a sauna', d: 15, tag: 'health and sleep', on: 'rest', why: 'My calves asked for somewhere warm.', ok: 'It is warm, it is small, and it smells like a tree.', use: 'He is sitting in the sauna for a short while, with a bottle of water.' },
+    { id: 'mill', t: 'a windmill', d: 12, tag: 'bikes', on: 'bike', why: 'If there is always a headwind, it may as well do something useful.', ok: 'The headwind works for me now.', use: 'He is watching the windmill go round. It is better than television.' },
+    { id: 'books', t: 'a little library', d: 13, tag: 'triathlon', on: 'easy', why: 'The books have taken over the desk.', ok: 'There are four shelves, and one of them is about lentils.', use: 'He is putting the books in order. His own kind of order.' },
+    { id: 'hut', t: 'a hut for guests', d: 18, tag: 'health and sleep', on: 'sleep', why: 'People keep visiting, and I only have one chair.', ok: 'The bed is made and there is a chocolate on the pillow. I ate the first one to check.', use: 'He is airing out the guest hut, in case somebody comes.' },
+    { id: 'pool', t: 'a lap pool', d: 24, tag: 'triathlon', on: 'swim', why: 'The lake has no walls to turn on.', ok: 'Straight lines at last. I have stopped going in circles, at least in water.', use: 'He is checking the pool. It is still full.' },
+    { id: 'track', t: 'a small pump track', d: 16, tag: 'bikes', on: 'bike', why: 'I want to be better at corners.', ok: 'It goes up and down, and so did I, but only once by accident.', use: 'He is looking at his pump track and planning a very small jump.' },
+    { id: 'forest', t: 'a bigger forest', d: 20, tag: 'health and sleep', on: 'easy', need: 'trees', why: 'The small forest looked lonely.', ok: 'It takes a whole minute to walk through it. I got lost on purpose.', use: 'He is lost in his own forest, on purpose.' },
+    { id: 'moon2', t: 'a second, smaller moon', d: 45, tag: 'triathlon', on: 'all', need: 'mast', why: 'I have run out of moon.', ok: 'It is out there now, with a small flag. I wave at it on the bike.', use: 'He is waving at his other moon.' }];
+  const BU = [], B0 = 40;
+  function buildsTo(n) {
+    for (;;) {
+      const p = BU[BU.length - 1], st = p ? p.end + 16 + 4 * BU.length : B0; if (st > n) return; const k = BU.length, w = Math.floor(st / 7), key = BLK[Math.min(BLK.length - 1, Math.floor(w / BL))].k;
+      const c = CAT.filter(x => (x.from || 0) <= st && !BU.some(b => b.id === x.id) && (!x.need || BU.some(b => b.id === x.need && b.end < st))).map(x => ({ x, v: rng(hash(x.id) % 99991)() * .5 + care(x.tag, w) * .5 + (x.on === key ? .5 : 0) - x.d / 30 * Math.max(0, 1 - k / 9) })).sort((a, b) => b.v - a.v)[0];
+      if (!c) return; BU.push({ id: c.x.id, name: c.x.t, why: c.x.why, ok: c.x.ok, use: c.x.use, start: st, end: st + c.x.d });
+    }
+  }
+  const world = n => { sim(Math.floor(Math.max(0, n) / 7)); buildsTo(n); return BU.filter(b => b.start <= n).map(b => ({ ...b, done: n >= b.end, progress: Math.max(.04, Math.min(1, (n - b.start) / (b.end - b.start))) })); };
+  function weaveBuild(d) {
+    if (d.n < B0 || d.race || d.back || d.test) return; buildsTo(d.n); const b = BU.find(b => b.start <= d.n && d.n < b.end); if (!b) return;
+    const a = d.acts.filter(a => a.s > 8 && a.s < 17.5 && ['lab', 'fix', 'mail', 'stretch', 'garden', 'cook', 'shoes'].includes(a.k)); if (!a.length) return; const t = a[d.n % a.length], left = b.end - d.n;
+    t.k = 'build'; t.item = b.id; t.why = d.n === b.start ? `He is starting to build ${b.name}. The drawing is on a napkin.` : left <= 1 ? `He is putting the last screws in ${b.name}.` : turn([`He is building ${b.name}. There are ${left} days to go, he thinks.`, `He is working on ${b.name}. One piece is upside down, but he has not noticed.`, `He is holding ${b.name} together with one hand and reading the instructions with the other.`], d.n);
+    d.build = b;
+  }
+  const doing = a => a.k === 'build' ? `building ${(BU.find(b => b.id === a.item) || { name: 'something' }).name}` : NAMES[a.k];
+  // Real athletes he looks up to. He never claims to have met them, unless "answers" exists.
+  const HE = [];
+  function hero(n) {
+    for (let k = HE.length ? HE[HE.length - 1].n + 7 : 42; k <= n; k += 7) { const p = HE[HE.length - 1]; if (p && k - p.n < 150) continue; const l = known(k).filter(x => x.type === 'athlete' && !HE.some(h => h.id === x.id)); if (!l.length) continue; const x = l.sort((a, b) => rng(hash(b.id) % 99991)() - rng(hash(a.id) % 99991)())[0]; HE.push({ ...x, n: k }); }
+    return HE.filter(h => h.n <= n && !(h.offAt && h.offAt <= start(n))).pop() || null;
+  }
   const label = k => NAMES[k], place = k => PLACE[k];
-  return { DAY, FIRST, dayNo, moment, progress, approach, setReal, likes, nextRace, ask, safe, dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
+  return { DAY, FIRST, dayNo, moment, progress, world, doing, hero, approach, setReal, likes, nextRace, ask, safe, dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Brain;
