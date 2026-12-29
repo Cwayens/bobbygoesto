@@ -17,7 +17,8 @@ const init = db => ready ??= db.batch([
   db.prepare('CREATE INDEX IF NOT EXISTS entries_t ON entries (ok, t)'),
   db.prepare('CREATE TABLE IF NOT EXISTS hits (who TEXT NOT NULL, t INTEGER NOT NULL, kind TEXT NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, t INTEGER NOT NULL, act TEXT NOT NULL, reply TEXT NOT NULL)'),
-  db.prepare('CREATE INDEX IF NOT EXISTS hits_t ON hits (t)')
+  db.prepare('CREATE INDEX IF NOT EXISTS hits_t ON hits (t)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS salts (day TEXT PRIMARY KEY, salt TEXT NOT NULL)')
 ]).catch(e => { ready = null; throw e; });
 
 // 1 = fine, 0 = no, 'care' = someone may be having a hard time: never posted, the site answers kindly, 'claim' = says to be a known athlete, a brand, a race or Bobby: waits for the owner, -1 = could not check: the message then waits for the owner
@@ -91,12 +92,20 @@ async function chat(req, env, db, now, cors) {
   return J({ reply: r }, 200, cors);
 }
 
+// A random value for each day, deleted after a day or two. Without it nobody can work out an address from a hash
+let salt = {};
+const salted = async (db, now) => {
+  const day = new Date(now).toISOString().slice(0, 10); if (salt.day === day) return salt.v;
+  await db.prepare('INSERT OR IGNORE INTO salts VALUES (?, ?)').bind(day, crypto.randomUUID()).run();
+  const v = (await db.prepare('SELECT salt FROM salts WHERE day = ?').bind(day).first()).salt; salt = { day, v }; return v;
+};
 // One visitor = one address (for IPv6 the first half, which belongs to one household). Kept only as a hash that changes every day
-const visitor = (req, env, now) => { let ip = req.headers.get('cf-connecting-ip') || ''; if (ip.includes(':')) { const [a, b = ''] = ip.toLowerCase().split('::'), x = a.split(':').filter(Boolean), y = b.split(':').filter(Boolean); ip = [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y].slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); } return hex(`${env.ADMIN_KEY}|${new Date(now).toISOString().slice(0, 10)}|${ip}`); };
+const visitor = async (req, env, now) => { let ip = req.headers.get('cf-connecting-ip') || ''; if (ip.includes(':')) { const [a, b = ''] = ip.toLowerCase().split('::'), x = a.split(':').filter(Boolean), y = b.split(':').filter(Boolean); ip = [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y].slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':'); } return hex(`${await salted(env.DB, now)}|${ip}`); };
 // Counts and writes in one step, so many messages at the same moment can't slip past the limits
 const take = async (db, who, now, kind, fast, mine, all) => (await db.prepare(`INSERT INTO hits SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM hits WHERE who = ?1 AND kind = ?3 AND t > ?2 - 60000) < ?4 AND (SELECT COUNT(*) FROM hits WHERE who = ?1 AND kind = ?3 AND t > ?2 - 86400000) < ?5 AND (SELECT COUNT(*) FROM hits WHERE kind = ?3 AND t > ?2 - 86400000) < ?6`).bind(who, now, kind, fast, mine, all).run()).meta.changes > 0;
-const tidy = db => { const now = Date.now(); return db.batch([db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY), db.prepare('DELETE FROM entries WHERE t < ?').bind(now - KEEP)]); };
+const tidy = db => { const now = Date.now(); return db.batch([db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY), db.prepare('DELETE FROM salts WHERE day < ?').bind(new Date(now - DAY).toISOString().slice(0, 10)), db.prepare('DELETE FROM entries WHERE t < ?').bind(now - KEEP)]); };
 
+// Without an ADMIN_KEY of 16 characters or more nobody gets in. Messages that wait can then be handled in Cloudflare's D1 console
 // Ten wrong passwords from one address close the door for that address for a day
 async function admin(req, env, db, now) {
   const key = env.ADMIN_KEY || '', got = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (key.length < 16 || !got) return false;
@@ -112,7 +121,6 @@ export default {
     const allowed = origin === url.origin || env.ORIGINS.split(',').includes(origin), cors = { 'access-control-allow-origin': allowed ? origin : 'https://bobbygoesto.com', vary: 'origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
     if (url.protocol === 'http:' && /(^|\.)bobbygoesto\.com$/.test(url.hostname) && !env.LOCAL) return new Response(null, { status: 308, headers: { location: 'https://' + url.host + url.pathname } });
-    if ((env.ADMIN_KEY || '').length < 16 && req.method !== 'GET') return J({ error: 'server' }, 503, cors); // not set up yet: closed, not open
     if (path === '/admin' && req.method === 'GET') return new Response(ADMIN, { headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=86400', 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'referrer-policy': 'no-referrer' } });
     if (+req.headers.get('content-length') > 20000) return J({ error: 'long' }, 413, cors);
     try {
