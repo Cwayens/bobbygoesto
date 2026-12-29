@@ -4,10 +4,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": ".", "run_worker_first": ["/entries", "/entries/*", "/plans", "/carbs", "/chat", "/admin", "/admin/*"] },
+  "assets": { "directory": ".", "run_worker_first": ["/entries", "/entries/*", "/plans", "/carbs", "/chat", "/moon", "/admin", "/admin/*"] },
   "triggers": { "crons": ["17 3 * * *"] },
   "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "bobbygoesto", "database_id": "1f7e116e-a6bf-4dea-8551-700d7711e6f0" }],
+  "durable_objects": { "bindings": [{ "name": "MOON", "class_name": "Moon" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Moon"] }],
   "vars": { "ORIGINS": "https://bobbygoesto.com,https://www.bobbygoesto.com" },
   "observability": { "enabled": false }
 }

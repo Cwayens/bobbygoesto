@@ -1,6 +1,7 @@
 import Brain from './brain.js';
 import real from './real.json';
 import learn from './learn.json';
+export { Moon } from './moon.js';
 Brain.setReal(real);
 for (let i = 0; i < 6; i++) { Brain.claim('Warm up ' + i, 'Getting the checks ready before the first visitor writes, because the free plan has little time for each message'); Brain.safe('hello ' + i); }
 // Bobby's shared guest book. Children may read along. Stores name, text, type and time. IP addresses are never stored:
@@ -129,6 +130,10 @@ export default {
     if (+req.headers.get('content-length') > 20000) return J({ error: 'long' }, 413, cors);
     try {
       await init(env.DB); const now = Date.now(), db = env.DB;
+      if (path === '/moon') { // visitors who walk around at the same time see each other, see moon.js
+        if ((req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('websocket', { status: 426, headers: cors }); if (!allowed) return J({ error: 'origin' }, 403, cors); if (!env.MOON) return J({ error: 'rest' }, 503, cors);
+        const h = new Headers({ upgrade: 'websocket', 'x-who': await visitor(req, env, now) }); return await env.MOON.get(env.MOON.idFromName('moon')).fetch('https://moon/', { headers: h });
+      }
       if (path === '/entries' && req.method === 'GET') {
         const { results } = await db.prepare('SELECT id, name, text, type, t, pick, reply, claim IS NOT NULL AS claimed, confirmed FROM entries WHERE ok >= 1 AND t > ? ORDER BY t DESC LIMIT 100').bind(now - KEEP).all();
         return J(results, 200, { ...cors, 'cache-control': 'public, max-age=20' });

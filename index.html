@@ -40,7 +40,7 @@ body.eyes :is(#tabs,#say,#ig,#why,#next){display:none!important}#menu{display:no
 h1{font-size:clamp(17px,2vw,20px);font-weight:600;line-height:1.2}
 #place{font-size:clamp(34px,5vw,56px);font-weight:800;line-height:1.02;letter-spacing:-.025em}
 #why{max-width:34ch;margin-top:8px;font-size:15px;line-height:1.4}
-#next{font-size:14px;line-height:1.35;margin-top:6px;font-weight:600;max-width:36ch}#next:empty{display:none}
+#next{font-size:14px;line-height:1.35;margin-top:6px;font-weight:600;max-width:36ch}#next:empty,#who:empty{display:none}#who{font-size:13px;line-height:1.35;margin-top:4px}#who::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal,#2f9ea3);margin-right:6px}
 #hi{pointer-events:auto;background:var(--cream);border-radius:22px;padding:12px 10px 12px 18px;display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.4;box-shadow:0 5px 0 #14204a22}#hi[hidden]{display:none}#hix{background:var(--sand);width:44px;flex:none;padding:0;font-size:20px;line-height:1}body.hi #hint{display:none}
 #clock{text-align:right;flex:none;font-size:14px;line-height:1.4}
 #clock b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -110,6 +110,7 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 }
 @media(min-width:761px){body.open #clock{visibility:hidden}body.open #go{display:none}body.open #bar{right:414px;width:min(700px,calc(100vw - 450px))}}
 @media(max-width:345px){#acts button,#go button{padding:0 10px;font-size:13px}#hint{font-size:13px}}
+@media(min-width:701px) and (max-width:1160px){#hi{margin-right:calc(590px - 50vw)}}
 @media(max-height:560px){#why,#next{display:none}#place{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -119,7 +120,7 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 <p id="err">The moon is rising …</p>
 <noscript>Bobby is an astronaut on a tiny moon. He lives his own life, trains every day and wants to be a professional triathlete. His world is in 3D and needs JavaScript.</noscript>
 <div id="top">
-  <div><h1>Bobby goes to</h1><div id="place"></div><p id="why"></p><p id="next"></p></div>
+  <div><h1>Bobby goes to</h1><div id="place"></div><p id="why"></p><p id="next"></p><p id="who"></p></div>
   <div id="clock"><b id="hh"></b><span id="dd"></span><br><span id="rr"></span><small>1 day here = 5 Earth hours</small></div>
 </div>
 <div id="bub" role="status" aria-live="polite"></div>
@@ -133,8 +134,8 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 </div>
 <aside id="pan" hidden aria-labelledby="ph"><header><h2 id="ph"></h2><button id="x" aria-label="Close">×</button></header><div id="body"></div></aside>
 <script src="three.min.js"></script>
-<script src="brain.js?v=34"></script>
-<script src="world.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="brain.js?v=35"></script>
+<script src="world.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
