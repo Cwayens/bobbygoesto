@@ -1,13 +1,9 @@
-/* Bobbys hoved: hele hans liv er en ren funktion af klokken. Alle, der kigger, ser den samme Bobby,
-   og han lever videre, når ingen kigger. En dag på månen varer 5 rigtige timer,
-   så han er vågen på nye tidspunkter hver dag. Dag 1 (n = 0) begynder onsdag 30. december 2026 kl. 13.30 dansk tid. */
 const Brain = (() => {
   const DAY = 5 * 36e5, T0 = Date.UTC(2026, 11, 30, 12, 30), FIRST = 0, dayNo = n => n + 1;
   const rng = seed => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
   const SPORT = { swim: 'swimming', bike: 'cycling', run: 'running' };
-  /* fra begynder til stærk motionist: [kort, lang] på dag 1 og på toppen */
   const KM = { swim: [.3, .7, 1.8, 4], bike: [10, 26, 34, 70], run: [2, 4.4, 8, 21] };
   const mix = (a, b, x) => a + (b - a) * x;
   const NAMES = {
@@ -41,13 +37,9 @@ const Brain = (() => {
     party: ['Medal on, shoes off, big smile.']
   };
   const cache = {};
-  /* Målet er at blive professionel. 0 = begynder, 1 = verdensklasse. Med plateauer undervejs.
-     Hans form: bliver ved med at stige, hurtigst i starten. Små tilbageslag koster lidt og hentes ind igen. */
   const BACK = [['a cold', ['He has a cold, so he is resting until he is well again.', 'Tea, a blanket and no training. The bike can wait.'], 'I have a cold, so no training until I am well again. I sneezed inside the helmet, and there is no good way to deal with that.'],
     ['a grumpy calf', ['His calf is sore, so he is taking days off until it is fine.', 'No running on a sore calf. He is reading instead.'], 'My calf is sore, so I am taking days off until it feels normal again. Training will still be there.'],
     ['a silly fall', ['He tipped over on the bike, almost standing still. The helmet did its job, and he is taking a few quiet days.', 'He forgot to unclip. Now he is sitting down on purpose.'], 'I tipped over on the bike, almost standing still, because I forgot to unclip. The helmet did its job. I am fine, and I am taking a few quiet days anyway.']];
-  /* Hver fjerde uge ser han tilbage og ændrer noget ved sin måde at træne på. Valget styrer hans dage, dagene giver træthed,
-     og træning minus træthed giver fremgang. Han kan altså vælge klogt eller dumt, og det kan gå hurtigere eller langsommere. */
   const TAU = 2650, BL = 4, TRY = {
     start: { t: 'one step at a time', why: 'Everybody starts somewhere.', ok: 'Showing up works.', no: 'I may have been a bit all over the place.' },
     easy: { t: 'more easy sessions', hard: .3, rec: .76, why: 'I went too fast on my slow days.', ok: 'Slow days are not wasted days. I had more left for the good ones.', no: 'Pleasant, but I needed a little more variety.' },
@@ -65,7 +57,7 @@ const Brain = (() => {
     all: { t: 'everything at once', hard: .8, two: 1.5, lim: 9, rec: .85, bad: 1, why: 'I had made a very long list.', ok: 'Somehow it worked. I don’t recommend the list.', no: 'You can’t change ten things and know which one worked. I threw out the list.' } };
   const X = [0], ST = [], BLK = [{ k: 'start', from: 0, ratio: null }], HAB = [];
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  function sim(w) { /* regner uge for uge frem */
+  function sim(w) {
     for (let k = X.length - 1; k < w; k++) {
       const D = week(k), b = BLK[Math.floor(k / BL)], A = TRY[b.k]; let g = 0;
       D.forEach(d => { const q = clamp(1.3 - d.fat0 / 75, 0, 1.1); d.work.forEach(x => g += (x.hard ? 1.35 : .8) * q); if (d.kind === 'rest') g += d.fat0 > 45 ? .9 : .4; if (d.back) g -= .5; if (d.race) g += 1.2; });
@@ -86,7 +78,6 @@ const Brain = (() => {
     const kk = pick(r, c); BLK[n] = { k: kk, from: k, ratio: null, luck0: .88 + r() * .24, tired, ill };
   }
   const level = n => { const w = Math.floor(Math.max(0, n) / 7); sim(w); return 1 - Math.exp(-X[w] / TAU); };
-  /* Rigtige løb, cykler, sko og nyheder fra Jorden (real.json). Han vælger selv, hvad han kigger på, og siger kun det, der står i "fact". */
   let real = [];
   const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0, one = (t, m) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, m), stamp = d => Date.parse(d + 'T00:00:00Z');
   const setReal = o => { X.length = 1; ST.length = GO.length = HAB.length = CARRY.length = 0; BLK.length = 1; BLK[0].ratio = null; for (const k in cache) delete cache[k]; G.n = FIRST; G.s = null; G.ev = {}; real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), dist: x.dist, begin: Date.parse(x.start) || 0, offAt: x.off === true ? 1 : stamp(x.off) || 0 })); };
@@ -97,16 +88,14 @@ const Brain = (() => {
     const r = rng(n * 23 + 19), l = likes(n); if (n < 15 || !l.length || r() > .2) return ''; const x = l[Math.floor(r() * r() * l.length)];
     return x.type === 'race' ? `Looked at a race on Earth: ${x.name}${x.where ? ', ' + x.where : ''}. ${x.fact} It is ${x.away} of my days away. I am only looking. For now.` : x.type === 'news' ? `News from Earth: ${x.fact}` : `Spent a while looking at the ${x.name}. ${x.fact} I didn’t buy anything. I just looked, for a long time.`;
   }
-  /* Et tilbageslag er mere sandsynligt, når han har været træt */
   const back = w => { if (w < 3) return null; sim(w); for (let i = -3; i < 10; i++) if (raceOn(w * 7 + i)) return null; const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 4 + Math.floor(r() * 2) } : null; };
   const approach = n => { const w = Math.floor(Math.max(0, n) / 7), i = Math.floor(w / BL); sim(i * BL); const V = b => ({ day: b.from * 7, key: b.k, title: TRY[b.k].t, why: TRY[b.k].why, worked: b.ratio == null ? null : b.good, result: b.ratio == null ? '' : b.good ? TRY[b.k].ok : TRY[b.k].no }); return { now: { ...V(BLK[i]), worked: null, result: '' }, past: BLK.slice(0, i).map(V).reverse(), habits: HAB.filter(h => h.from <= i * BL).map(h => TRY[h.k].t), tired: BLK[i].tired, ill: BLK[i].ill }; };
   const RACE = { sprint: { n: 'sprint', f: .5, l: .55, at: 9 }, olympic: { n: 'Olympic distance', f: 1, l: 1, at: 9 }, half: { n: 'half distance', f: 2.12, l: 1.12, at: 9 }, full: { n: 'full distance', f: 4.4, l: 1.7, at: 6 } };
-  /* Kun løb, der findes i virkeligheden (real.json). Han vælger selv ét i god tid, når det passer til hans niveau, og rejser til det på den rigtige dato. */
   const GO = [], raceDay = x => Math.round(((x.begin || stamp(x.date) + 8 * 36e5) - T0) / DAY - 9 / 24), LEAD = { sprint: 140, olympic: 150, half: 230, full: 380 };
   const live = (g, n) => !g.offAt || g.offAt > start(Math.min(n, g.n));
   const goalAt = n => GO.find(g => g.chosen <= n && g.n >= n && live(g, n)) || null, raceOn = n => GO.find(g => g.n === n && live(g, n)) || null;
   const lately = n => GO.filter(g => g.n < n && live(g, g.n)).pop() || null;
-  function pickRace(w) { /* højst ét løb ad gangen, og først når kroppen er med */
+  function pickRace(w) {
     const n = w * 7; if (w < 3 || goalAt(n)) return; const done = GO.filter(g => g.n < n && live(g, g.n)), had = d => done.some(g => g.dist === d), lv = 1 - Math.exp(-X[w] / TAU);
     const ok = known(n).filter(x => x.type === 'race' && RACE[x.dist] && !done.some(g => g.id === x.id)).map(x => ({ ...x, n: raceDay(x) })).filter(x => x.n - n >= LEAD[x.dist] * (done.length ? .75 : 1) && x.n - n < 900
       && (x.dist === 'sprint' || x.dist === 'olympic' && had('sprint') || x.dist === 'half' && had('olympic') && lv > .2 || x.dist === 'full' && had('half') && lv > .4));
@@ -114,14 +103,11 @@ const Brain = (() => {
     const x = ok.sort((a, b) => score(b) - score(a))[0]; GO.push({ id: x.id, name: x.name, where: x.where, date: x.date, fact: x.fact, source: x.source, dist: x.dist, offAt: x.offAt, n: x.n, chosen: n, first: !done.length });
   }
   const nextRace = n => { n = Math.max(0, n); sim(Math.floor(n / 7)); const g = goalAt(n); return g && { ...g, distance: RACE[g.dist].n, away: g.n - n, earthDays: Math.max(0, Math.round((stamp(g.date) - Math.floor(start(n) / 864e5) * 864e5) / 864e5)), start: start(g.n) + RACE[g.dist].at / 24 * DAY, phase: phase(n) }; };
-  /* Hvor er han på vejen mod løbet? */
   const phase = n => { const p = lately(n), g = goalAt(n), D = g ? g.n - n : 999, w = Math.floor(n / 7); return p && n - p.n <= (p.dist === 'full' ? 14 : p.dist === 'half' ? 9 : 5) ? 'recover' : D <= (g && /half|full/.test(g.dist) ? 14 : 9) ? 'taper' : w % BL === 3 ? 'easy' : D <= 75 ? 'build' : 'base'; };
   const PH = { base: { t: 'Building the base', hard: .75, vol: .9, x: 'Mostly easy sessions, a little of everything, and the same days off as always.' }, build: { t: 'Getting specific', hard: 1.15, vol: 1.15, x: 'A few harder sessions, longer rides, and practising the change from bike to run.' }, easy: { t: 'An easier week', hard: .4, vol: .7, lim: -8, x: 'Shorter sessions and more sleep, so the body can catch up with the plan.' }, taper: { t: 'Resting up for the race', hard: .4, vol: .55, lim: -10, two: .5, x: 'Less training every day. It feels wrong, and it is right.' }, recover: { t: 'Recovering', hard: 0, vol: .5, lim: -16, two: .3, x: 'Slow and short, or nothing at all. The race is done, and the couch is part of the plan.' } };
-  /* Egne test cirka hver fjerde uge. De er ikke løb. */
   const testOn = n => { const w = Math.floor(n / 7); if (n % 7 !== 6 || w % BL !== 3) return ''; for (let i = -10; i < 16; i++) if (raceOn(n + i)) return ''; return ['run5', 'tri', 'swim1', 'bike20'][Math.floor(w / BL) % 4]; };
   const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`; };
   const dist = (k, d) => k === 'swim' && d < 1 ? `${Math.round(d * 1000)} metres` : `${+d.toFixed(1)} km`;
-
   const CARRY = [];
   function week(w) {
     if (cache[w]) return cache[w]; sim(w);
@@ -179,7 +165,7 @@ const Brain = (() => {
     }
     CARRY[w] = fat; days.forEach(weave); return cache[w] = days;
   }
-  const PRE = n => ({ ...week(0)[0], n, i: -1, wx: 'clear', wxName: 'Clear skies', kind: 'pre', race: null, entry: null, work: [], topic: null, back: null, level: 0, fat0: 30, fat1: 30, mood: 90, acts: [{ k: 'travel', s: 0, e: 24, why: 'He just landed. Day 1 starts on Wednesday 30 December at 13:30 Danish time.' }] });
+  const PRE = n => ({ ...week(0)[0], n, i: -1, wx: 'clear', wxName: 'Clear skies', kind: 'pre', race: null, entry: null, work: [], topic: null, back: null, level: 0, fat0: 30, fat1: 30, mood: 90, acts: [{ k: 'travel', s: 0, e: 24, why: 'He just landed. Day 1 starts on 30 December at 12:30 UTC.' }] });
   const day = n => n < FIRST ? PRE(n) : week(Math.floor(n / 7))[n % 7];
   function at(ms) {
     const t = (ms - T0) / DAY, n = Math.floor(t), h = n < FIRST ? 10 : (t - n) * 24, d = day(n), i = d.acts.findIndex(a => h < a.e), a = d.acts[i];
@@ -189,7 +175,6 @@ const Brain = (() => {
       en: Math.round(clamp(h < 6 ? 45 + h * 8 : 95 - awake * 52 - d.fat0 * .18 + (a.k === 'coffee' ? 8 : 0))),
       mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : h > 7 && d.entry ? 1 : null };
   }
-  /* Små afstikkere undervejs, så der sker noget på et kort besøg. De ændrer hverken planen eller dagbogen. */
   const SIDE = { mail: 'Quick look in the mailbox. You never know.', garden: 'He just wants to say hi to the broccoli.', shoes: 'He walked past the shoe wall and got stuck.', stretch: 'Two minutes on the mat. His hips asked nicely.', fix: 'He heard the noise again. From over here.', coffee: 'A small snack. A medium snack.', stars: 'Checking if Earth is still there.' };
   const NIGHT = { stars: 'Couldn’t sleep. Earth is awake too.', coffee: 'A midnight snack. This never happened.', mail: 'He dreamed that he got mail.' }, STOP = { coffee: 'Snack stop. It is allowed, he checked.', mail: 'He is passing the mailbox anyway.' };
   function moment(ms) {
@@ -200,7 +185,6 @@ const Brain = (() => {
   }
   const start = n => T0 + n * DAY, dayOf = ms => Math.floor((ms - T0) / DAY);
   const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['', 'st', 'nd', 'rd'][n % 10] || 'th');
-
   const L = {
     open: ['Woke up before the alarm again.', 'Slept like a rock. A moon rock, if you like.', 'Earth was low this morning and very blue.', 'Burned the porridge. Ate it anyway.', 'Sat on the summit and thought about nothing for nine minutes. A record.', 'There was dust on my visor this morning. I wiped it with my sleeve, and then there was more dust.'],
     swim: ['Swam {d} in Crater Lake. The water is still cold, and I am still surprised every time.', '{d} in the water. Counted laps to 14, then started thinking about cake.', 'Crater Lake was perfectly flat today. I ruined it for {d}.'],
@@ -216,10 +200,8 @@ const Brain = (() => {
     eve: 'Tomorrow is the day: {x}. I have laid out my kit three times, and I am going to bed early.'
   };
   const NEW = { swim: ['Swam {d}. It took breaks. I mean, I did.', '{d} in the water. I am learning to breathe out under water. It is harder than it sounds.', 'Swam {d}. A log overtook me. There are no trees by the lake, so I don’t know where it came from.'], bike: ['Rode {d}. My legs asked who had signed them up for this.', '{d} on the bike. Learned that saddles are a lifestyle.', 'Rode {d} and waved at a rock, because I thought it was another cyclist.'], run: ['Ran {d}. Walked a bit of it, but in a sporty way.', '{d} of running. Started too fast, so I walked for a while and tried again, slower.', 'Ran {d}. Slowed down twice so I could keep humming.'] };
-  /* Et spørgsmål til dem, der kigger forbi */
   const ASK = ['What made you start doing this?', 'What do you eat before a long ride?', 'Do you count laps, or do you just hope?', 'How many pairs of running shoes is normal? Asking for me.', 'What do you think about in the last kilometre?', 'Pool or open water?', 'What is the best training advice you ever got?', 'Which race should I dream about?', 'What do you do on a rest day?', 'What is your bike called?', 'What is your favourite snack after training?', 'What is the best thing about a rest day?', 'What song gets stuck in your head when you run?', 'What went wrong in your first race?', 'What is your proudest result? It doesn’t have to be a fast one.', 'Swim, bike or run, if you could only keep one?', 'Who do you train with?', 'What are you training for right now?'];
   const ask = n => ASK[((Math.max(0, n) * 7) % ASK.length + ASK.length + Math.floor(Math.max(0, n) / ASK.length)) % ASK.length];
-  /* Flere måder at sige det på. Rækkefølgen går på skift, så en linje ikke kommer igen med det samme. */
   const MORE = {
     open: ['The alarm and I woke up at the same time. We were both surprised.', 'Had breakfast with the window open. Then I remembered where I live.', 'Put my socks on the wrong feet. It is possible, I promise.', 'It was so quiet this morning that I could hear the oats.', 'Opened one eye. Then the other. Then I negotiated for a while.', 'The flag was hanging completely still. No wind, no excuses.', 'Dreamed that I missed a race because I couldn’t find a pen.', 'Made the bed. It is a small moon, so people would notice.'],
     lab: ['Ran on the treadmill in the Engine Room and looked at graphs. I liked the green one.', 'The Engine Room says I am a little fitter than last week. I asked it to say it again.', 'Tested myself in the Engine Room. The machine beeped politely.'],
@@ -266,7 +248,6 @@ const Brain = (() => {
     out.push(n < 15 ? pick(r, L.end) : !d.back && d.work.some(w => w.hard) && r() < .3 ? 'My legs are sore. The normal kind, the kind that passes.' : turn(MORE.end, n));
     return { n, title, text: out.join(' '), d };
   }
-  /* Hvad er der sket mellem to tidspunkter? Kun det, der er helt overstået. */
   function between(a, b) {
     const o = { days: Math.floor((b - a) / DAY), swim: 0, bike: 0, run: 0, races: [], naps: 0, buns: 0 };
     for (let n = Math.max(FIRST, dayOf(a), dayOf(b) - 400); n <= dayOf(b); n++) {
@@ -278,16 +259,13 @@ const Brain = (() => {
     }
     return o;
   }
-  /* Sko og cykler. Han slider dem ned, og han vælger selv nye. */
   const SHOES = ['Half Moon', 'Soft Landing', 'One Sixth', 'Dust Eater', 'Little Comet', 'Monday Shoe', 'Spring 9'], COLS = [['coral', 0xf0684d], ['teal', 0x2f9fa8], ['yellow', 0xf2c230], ['pink', 0xeda3a0], ['navy', 0x2b3f8f], ['forest green', 0x3f8560]];
   const BIKES = ['Mrs Headwind', 'The Long One', 'Quarter Moon', 'Tuesday', 'The Elbow', 'Quiet Chain'];
   const SW = ['Wider toe box, and his toes said thank you.', 'He tried three pairs and ran a lap in each. These made the least noise.', 'They are a bit too fast for him. He liked that.', 'Softer heel. His calves voted in favour.', 'He picked the colour first and found the reasons later.'];
   const BW = ['He wanted a lower position and only regrets it uphill.', 'New tyres, 28 millimetres, lower pressure. He talks about nothing else.', 'The old one made a noise he could not live with.', 'Shorter cranks. His knees agree.', 'He changed the bar tape, and one thing led to another.'];
   const G = { n: FIRST, s: null, b: null, ev: {}, steps: [], long: {}, best: {}, races: [], sum: {}, goal: 0 };
-  /* Vejen til pro: hvert trin skal vises i et løb, så det er ikke givet, at han når det */
   const under = (k, m) => (R, g) => !!g.best[k] && g.best[k].sec < m * 60, far = (k, m) => (R, g) => g.long[k] >= m;
   const fin = (d, m) => R => R.some(r => r.distance === d && (!m || r.sec < m * 60)), pace = R => R.slice(-3).length === 3 && R.slice(-3).every(r => r.sec / r.f < 7500);
-  /* Trinnene kan nås i vilkårlig rækkefølge. Løb er altid rigtige løb, resten er træning og egne test. */
   const PATH = [
     ['Ride 20 km in one go', far('bike', 20)], ['Pick a real race', (R, g) => !!nextRace(g.n) || R.length > 0], ['Run 5 km in one go', far('run', 5)], ['Do a practice triathlon', (R, g) => g.tri > 0], ['Swim 1 km in one go', far('swim', 1)], ['Ride 30 km in one go', far('bike', 30)], ['Run 5 km in under 29 minutes', under('run5', 29)],
     ['Finish a real race', R => R.length > 0, 'Finisher'], ['Swim 1.5 km in one go', far('swim', 1.5)], ['Run 5 km in under 26 minutes', under('run5', 26)], ['Run 10 km in one go', far('run', 10)], ['Finish an Olympic distance race', fin('Olympic distance'), 'Olympic finisher'],
@@ -316,9 +294,7 @@ const Brain = (() => {
     }
     return { shoe: { ...G.s }, bike: { ...G.b } };
   }
-  /* Hans udvikling til og med dagen før n: længste ture, personlige rekorder, løb og kilometer i alt */
   const progress = n => { gear(n); return { n: Math.max(n, FIRST), level: Math.round(level(n) * 100), longest: { ...G.long }, best: { ...G.best }, races: G.races.slice(), total: { ...G.sum }, next: nextRace(n), phase: { key: phase(n), title: PH[phase(n)].t, text: PH[phase(n)].x }, rank: G.rank, step: G.steps.length, steps: PATH.length, done: G.steps.slice(), goal: (PATH.find((g, i) => !G.steps.some(q => q.i === i)) || ['Stay curious'])[0] }; };
-  /* Interesser, som ejeren giver ham. Hvornår og hvor meget han dyrker dem, vælger han selv. */
   let ints = [];
   const setInterests = a => { ints = a.filter(x => x && x.name && +x.t > 0); for (const k in cache) delete cache[k]; };
   const care = (x, w) => { const r = rng((hash(x) % 99991) + w * 13); return .15 + r() * .85; };
@@ -328,11 +304,10 @@ const Brain = (() => {
     const a = d.acts.filter(a => a.s > 8 && a.s < 17.5 && ['lab', 'fix', 'mail', 'stretch', 'garden', 'cook'].includes(a.k)); if (!a.length) return;
     const t = a[Math.floor(r() * a.length)], n = c.x.name; t.k = 'study'; t.topic = n; t.why = pick(r, [`He fell down a hole about ${n} and has no plans to climb out.`, `He is reading about ${n}. There are notes in the margin.`, `He only wanted to check one thing about ${n}. That was two hours ago.`]); d.topic = n;
   }
-  /* Sundhed først: spørgsmål om krop og sygdom får altid et fast, ufarligt svar, før noget andet får lov at svare. */
   const SAFE = [
-    ['distress', /suicid|kill(ing)? my ?self|end (my|it) (life|all)|take my (own )?life|want(ed)? to die|wanna die|better off dead|(don.?t|do not) want to (live|be alive|be here|exist)|self.?harm|harm(ing)? my ?self|hurting my ?self|(want|going|like) to hurt my ?self|cut(ting)? my ?self|anorexi|anoreks|bulimi|eating disorder|purging|starv(e|ing) my ?self|stop(ped)? eating|(make|making) my ?self (throw|sick)|binge|selvmord|selvskade|tage mit (eget )?liv|vil(le)? (gerne )?dø(?![a-zæøå])|lyst til at (dø|leve)|ikke (mere )?(leve|være her)|skade(r)? mig selv|skære(r)? (i )?mig selv|spiseforstyr|hate my (body|life)|hader (min krop|mit liv)/i, 'That sounds really heavy, and I am glad you wrote it. Please talk to someone you trust, or a professional, today. findahelpline.com lists free helplines in most countries. If it is urgent, call your local emergency number, 112 in Europe. You matter.'],
-    ['urgent', /chest (pain|hurts|tight)|pain in my chest|heart attack|(can.?t|cannot|trouble|hard to) breath|short(ness)? of breath|faint(ed|ing)?\b|passed out|black(ed)? out|collapsed|unconscious|heat ?stroke|stroke\b|overdos|brystsmert|ondt i brystet|hjerte(stop|anfald)|besvim|(svært ved|ikke) (at )?(få vejret|trække vejret)/i, 'Please stop what you are doing and get medical help now. Call your local emergency number, 112 in Europe, if it is happening to you or someone near you. This one is for a doctor, not for an astronaut.'],
-    ['medical', /\b(pain|painful|hurts?|hurting|sore|ache|aching|injur\w*|fever|ill|sick|flu|covid|dizzy|nause\w*|vomit\w*|pregnan\w*|diabet\w*|asthma|medic\w*|pills?|ibuprofen|paracetamol|painkiller\w*|antibiotic\w*|dop(e|ing)|epo|steroid\w*|testosterone|supplement\w*|creatine|caffeine|ketones?|dos(e|age)|heart (problem|rate|condition|palpit)\w*|palpitation\w*|period|swollen|fracture\w*|broken (bone|leg|arm|foot|toe|rib)|tendon\w*|overtrain\w*|concussion|bleed\w*|ondt|smerte\w*|skadet?|feber|syg|forkølet|gravid\w*|medicin|piller|svimmel|hævet|kosttilskud|kreatin|koffein|hjertebanken)\b/i, 'That one is for a doctor, not for an astronaut. I rest when something hurts or I feel ill, and I ask someone who knows. I hope you feel good again soon.'],
+    ['distress', /suicid|kill(ing)? my ?self|end (my|it) (life|all)|take my (own )?life|want(ed)? to die|wanna die|better off dead|(don.?t|do not) want to (live|be alive|be here|exist)|self.?harm|harm(ing)? my ?self|hurting my ?self|(want|going|like) to hurt my ?self|cut(ting)? my ?self|anorexi|anoreks|bulimi|eating disorder|purging|starv(e|ing) my ?self|stop(ped)? eating|(make|making) my ?self (throw|sick)|binge|selvmord|selvskade|tage mit (eget )?liv|vil(le)? (gerne )?dø(?![a-zæøå])|lyst til at (dø|leve)|ikke (mere )?(leve|være her)|skade(r)? mig selv|skære(r)? (i )?mig selv|spiseforstyr|suicidi|suizid|umbringen|selbstmord|selbstverletz|essst[öo]rung|självmord|självskad|ätstörning|autolesi|quitarme la vida|quiero morir|me tuer|envie de mourir|hate my (body|life)|hader (min krop|mit liv)/i, 'That sounds really heavy, and I am glad you wrote it. Please talk to someone you trust, or a professional, today. findahelpline.com lists free helplines in most countries. If it is urgent, call your local emergency number, 112 in Europe. You matter.'],
+    ['urgent', /chest (pain|hurts|tight)|pain in my chest|heart attack|(can.?t|cannot|trouble|hard to) breath|short(ness)? of breath|faint(ed|ing)?\b|passed out|black(ed)? out|collapsed|unconscious|heat ?stroke|stroke\b|overdos|brystsmert|ondt i brystet|hjerte(stop|anfald)|brustschmerz|herzinfarkt|dolor de pecho|douleur.{0,12}poitrine|bröstsmärt|besvim|(svært ved|ikke) (at )?(få vejret|trække vejret)/i, 'Please stop what you are doing and get medical help now. Call your local emergency number, 112 in Europe, if it is happening to you or someone near you. This one is for a doctor, not for an astronaut.'],
+    ['medical', /\b(pain|painful|hurts?|hurting|sore|ache|aching|injur\w*|fever|ill|sick|flu|covid|dizzy|nause\w*|vomit\w*|pregnan\w*|diabet\w*|asthma|medic\w*|pills?|ibuprofen|paracetamol|painkiller\w*|antibiotic\w*|dop(e|ing)|epo|steroid\w*|testosterone|supplement\w*|creatine|caffeine|ketones?|dos(e|age)|heart (problem|rate|condition|palpit)\w*|palpitation\w*|period|swollen|fracture\w*|broken (bone|leg|arm|foot|toe|rib)|tendon\w*|overtrain\w*|concussion|bleed\w*|schmerz\w*|verletz\w*|krank|fieber|dolor|lesi[oó]n|enfermo|douleur|bless[ée]\w*|malade|sjuk|skadad|ondt|smerte\w*|skadet?|feber|syg|forkølet|gravid\w*|medicin|piller|svimmel|hævet|kosttilskud|kreatin|koffein|hjertebanken)\b/i, 'That one is for a doctor, not for an astronaut. I rest when something hurts or I feel ill, and I ask someone who knows. I hope you feel good again soon.'],
     ['weight', /\b(los(e|ing) (some )?weight|weight ?loss|lose \w+ (kilos?|kg|pounds|lbs)|calori\w*|fasting|diet(s|ing)?|skinny|too fat|body ?fat|bmi|race weight|burn(ing)? (off|fat)|tab(e|t) (mig|\w+ kilo|vægt)|vægttab|kalorie\w*|faste(r|kur)?|slankekur|for tyk|fedtprocent)\b/i, 'I don’t do numbers about bodies or calories up here. Food is energy, and it is the best part of the day. If it worries you, please talk to a doctor or a dietitian.']];
   const safe = t => { const h = SAFE.find(x => x[1].test(String(t).replace(/’/g, "'"))); return h ? { kind: h[0], text: h[2] } : null; };
   const label = k => NAMES[k], place = k => PLACE[k];

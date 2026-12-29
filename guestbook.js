@@ -82,14 +82,14 @@ export default {
   }
 };
 
-const ADMIN = `<!DOCTYPE html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Bobbys gæstebog</title>
+const ADMIN = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Guest book</title>
 <style>body{font:16px/1.5 system-ui;margin:0 auto;padding:24px 16px;max-width:640px;background:#fbf6ea;color:#14204a}input,button{font:inherit;padding:10px 14px;border-radius:12px;border:2px solid #14204a;background:#fff;color:inherit}button{cursor:pointer}article{border-top:2px solid #eadfc6;padding:14px 0}p{margin:4px 0;overflow-wrap:anywhere}.w{color:#b23a20;font-weight:700}article button{margin:6px 8px 0 0}</style>
-<h1>Bobbys gæstebog</h1><form id="f"><input id="k" type="password" autocomplete="current-password" aria-label="Adgangskode" placeholder="Adgangskode"> <button>Vis beskeder</button></form><p id="s" role="status"></p><main id="l"></main>
+<h1>Guest book</h1><form id="f"><input id="k" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password"> <button>Show messages</button></form><p id="s" role="status"></p><main id="l"></main>
 <script>
 const $=i=>document.getElementById(i),call=(p,m)=>fetch(p,{method:m||'GET',headers:{authorization:'Bearer '+$('k').value}});
-async function load(){const r=await call('/admin/list');if(!r.ok){$('s').textContent=r.status===401?'Forkert adgangskode.':'Noget gik galt.';return}
-const a=await r.json();$('s').textContent=a.length+' beskeder, '+a.filter(e=>!e.ok).length+' venter på dig.';$('l').textContent='';
+async function load(){const r=await call('/admin/list');if(!r.ok){$('s').textContent=r.status===401?'Wrong password.':'Something went wrong.';return}
+const a=await r.json();$('s').textContent=a.length+' messages, '+a.filter(e=>!e.ok).length+' waiting for you.';$('l').textContent='';
 for(const e of a){const x=document.createElement('article'),p=(t,c)=>{const q=document.createElement('p');q.textContent=t;if(c)q.className=c;x.append(q)},b=(t,f)=>{const q=document.createElement('button');q.textContent=t;q.onclick=async()=>{await f();load()};x.append(q)};
-if(!e.ok)p('Venter på godkendelse','w');p(e.name+' · '+({hello:'hilsen',question:'spørgsmål',race:'løbsforslag'})[e.type]+' · '+new Date(e.t).toLocaleString('da-DK'));p(e.text);if(!e.ok)b('Godkend',()=>call('/admin/approve/'+e.id,'POST'));b('Slet',()=>call('/entries/'+e.id,'DELETE'));$('l').append(x)}}
+if(!e.ok)p('Waiting for approval','w');p(e.name+' · '+({hello:'hello',question:'question',race:'race'})[e.type]+' · '+new Date(e.t).toLocaleString());p(e.text);if(!e.ok)b('Approve',()=>call('/admin/approve/'+e.id,'POST'));b('Delete',()=>call('/entries/'+e.id,'DELETE'));$('l').append(x)}}
 $('f').onsubmit=e=>{e.preventDefault();load()};
 </script></html>`;
