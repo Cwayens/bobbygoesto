@@ -97,7 +97,7 @@
         me.fed[1]++;
         const f0 = now().fat; fed = { n: s.n, c: (fed.n === s.n ? fed.c : 0) + 1 }; Brain.setFuel(fed.n, fed.c); if (api) feed(s.n); const f1 = now().fat; if (panel === 'day') draw();
         me.gifts.gift = (me.gifts.gift || 0) + 1; save(); if (world) world.react('gift'); const x = MEAL[(me.gifts.gift - 1) % MEAL.length];
-        return say(asleep ? `Zzz ... ${x[0].toLowerCase()} ... thanks ... zzz. (Fatigue ${f0} → ${f1})` : f1 < f0 ? `${x[0]}! ${x[1]} Fatigue ${f0} → ${f1}.` : `${x[0]}! ${x[1]} That is all carbs can do today. The rest is sleep.`, 6, 2);
+        return say(asleep ? `Zzz ... ${x[0].toLowerCase()} ... thanks ... zzz. (Fatigue ${f0.toFixed(1)} → ${f1.toFixed(1)})` : f1 < f0 ? `${x[0]}! ${x[1]} Fatigue ${f0.toFixed(1)} → ${f1.toFixed(1)}.` : `${x[0]}! ${x[1]} That is all carbs can do today. The rest is sleep.`, 6, 2);
       }
       me.gifts[k] = (me.gifts[k] || 0) + 1; save();
       if (asleep) return say('Zzz ... thanks ... zzz.');
@@ -150,7 +150,7 @@ Reply with JSON only: {"reply":"at most 180 characters"}. If you are asleep, ans
     const B = $('body'), s = now(); $('ph').textContent = panel === 'look' ? ttl(seen) : TABS.find(t => t[0] === panel)[1]; B.textContent = '';
     if (panel === 'look') return lookAt(B, s, seen);
     if (panel === 'day') {
-      const w = el('div', null, 'bars'); [['Energy', s.en, '#e5ab45'], ['Fatigue', s.fat, '#f0684d'], ['Mood', s.mood, '#2f9fa8']].forEach(([n, v, c]) => { const d = el('div'), i = el('i'), b = el('b'); b.style.width = v + '%'; b.style.setProperty('--c', c); i.append(b); d.append(el('span', n), i, el('output', v)); w.append(d); }); B.append(w);
+      const w = el('div', null, 'bars'); [['Energy', s.en, '#e5ab45'], ['Fatigue', s.fat.toFixed(1), '#f0684d'], ['Mood', s.mood, '#2f9fa8']].forEach(([n, v, c]) => { const d = el('div'), i = el('i'), b = el('b'); b.style.width = v + '%'; b.style.setProperty('--c', c); i.append(b); d.append(el('span', n), i, el('output', v)); w.append(d); }); B.append(w);
       B.append(el('p', `${pre(s) ? 'Day 0. He just landed on the moon.' : `Day ${Brain.dayNo(s.n)}. ${s.d.wxName}.`} ${({ pre: `Day 1 starts ${when(Brain.start(Brain.FIRST))} your time.`, back: `He is resting because of ${s.d.back && s.d.back[0]}.`, rest: 'He chose a rest day.', hard: 'He chose a hard day.', normal: 'He chose an ordinary day.', test: `He is testing himself today: ${s.d.test && s.d.test.name}. It is not a race.`, easy: `Tomorrow is ${s.d.entry}, so he is holding back.`, race: `Race day: ${s.d.race && s.d.race.name}.` })[s.d.kind]}`));
       if (pre(s)) return void B.append(el('p', 'He is a beginner with one bike and one pair of shoes, and he wants to be a professional triathlete. From day 1 he trains, eats, rests and learns, and you can follow the whole way. Time runs faster here: one of his days lasts 5 Earth hours, so he lives almost five days while you live one.'));
       const o = el('ol'); s.d.acts.forEach((a, i) => { const l = el('li', null, i === s.i ? 'now' : i < s.i ? 'done' : ''); l.append(el('time', hh(a.s)), el('span', cap(Brain.doing(a)) + (a.topic ? ` about ${a.topic}` : ''))); if (i === s.i) l.setAttribute('aria-current', 'true'); o.append(l); }); B.append(o);

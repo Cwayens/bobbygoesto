@@ -200,13 +200,13 @@ const Brain = (() => {
   }
   const day = n => n < FIRST ? PRE(n) : week(Math.floor(n / 7))[n % 7];
   // Carbs from visitors. They only lift how he feels here and now, for one of his days: never his plan, his training, his rest or his diary
-  let FUEL = [null, 0]; const setFuel = (n, c) => { FUEL = [n, Math.max(0, Math.min(8, Math.round(c) || 0))]; };
+  let FUEL = [null, 0]; const setFuel = (n, c) => { FUEL = [n, Math.max(0, Math.min(80, Math.round(c) || 0)) / 10]; };
   function at(ms) {
     const t = (ms - T0) / DAY, n = Math.floor(t), h = n < FIRST ? 10 : (t - n) * 24, d = day(n), i = d.acts.findIndex(a => h < a.e), a = d.acts[i];
     const awake = clamp((h - 6) / 16, 0, 1), nx = d.acts[i + 1] || (n < FIRST ? d.acts[0] : day(n + 1).acts[1]);
     const fuel = FUEL[0] === n ? FUEL[1] : 0;
     return { n, h, d, i, a, fuel, next: nx, prog: (h - a.s) / (a.e - a.s),
-      fat: Math.max(0, Math.round(d.fat0 + (d.fat1 - d.fat0) * awake) - fuel),
+      fat: Math.max(0, Math.round(Math.round(d.fat0 + (d.fat1 - d.fat0) * awake) * 10 - fuel * 10) / 10),
       en: Math.round(clamp(h < 6 ? 45 + h * 8 : 95 - awake * 52 - d.fat0 * .18 + (a.k === 'coffee' ? 8 : 0))),
       mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : h > 7 && d.entry ? 1 : null };
   }
