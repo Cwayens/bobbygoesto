@@ -1,5 +1,5 @@
 const Brain = (() => {
-  const DAY = 5 * 36e5, T0 = Date.UTC(2026, 11, 30, 12, 30), FIRST = 0, dayNo = n => n + 1;
+  const DAY = 5 * 36e5, T0 = Date.UTC(2026, 11, 29, 16, 30), FIRST = 0, dayNo = n => n + 1;
   const rng = seed => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
