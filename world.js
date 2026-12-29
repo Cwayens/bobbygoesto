@@ -354,6 +354,9 @@ const World = (() => {
     const post0 = POST; let PK = ''; const pst = grp(); put(pst, post0, P.top); MG.add(pst); pst.visible = false;
     function memories(l) { const k = l.map(t => t.id).join(); if (k === PK) return; PK = k; while (pst.children.length) pst.remove(pst.children[0]); pst.visible = l.length > 0; const v = l.slice(-6); pst.add(cyl(.05, .06, 1 + v.length * .3, C.wood, [0, (1 + v.length * .3) / 2, 0], 10)); v.forEach((t, i) => { const c = [['#f0684d', '#14204a'], ['#2f9fa8', '#14204a'], ['#e5ab45', '#14204a'], ['#eda3a0', '#14204a']][i % 4], g = grp(box(1.1, .24, .05, parseInt(c[0].slice(1), 16), [.35, 0, 0])); [1, -1].forEach(s => { const m = sign((t.town || 'Earth').toUpperCase(), 1.04, .2, c[0], c[1]); m.position.set(.35, 0, s * .028); if (s < 0) m.rotation.y = Math.PI; g.add(m); }); g.position.y = .95 + i * .3; g.rotation.y = (i % 2 ? 2.7 : 0) + i * .22 - .3; pst.add(g); }); }
     const b = makeBobby(); sc.add(b.g); b.g.add(humpB);
+    // the soft shadow right under a figure, so you can see that it stands on the ground
+    const spot = r => { const n = 28, p = [0, 0, 0], c = [], ix = [], q = lin(0x3a2c33); c.push(q.r, q.g, q.b, .62); [[.45, .5], [.75, .2], [1, 0]].forEach(([k, a], j) => { for (let i = 0; i < n; i++) { const t = i / n * 6.2832; p.push(Math.sin(t) * r * k, 0, Math.cos(t) * r * k); c.push(q.r, q.g, q.b, a); const e = 1 + j * n + i, f = 1 + j * n + (i + 1) % n; if (!j) ix.push(0, e, f); else ix.push(e - n, e, f, e - n, f, f - n); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 4)); g.setIndex(ix); const o = new T.Mesh(g, decM); o.userData.flat = true; o.position.y = .004; return o; };
+    const blob = spot(.4), FT = V(); b.g.add(blob);
     const S = { u: P.bed.clone(), f: V(0, 1, 0), act: 'sleep', place: null, mode: 'stand', yaw: 0, pitch: .42, zoom: 1, tz: 1, jump: 0, wave: 0, no: 0, low: .95, spin: 0, sp: 0, cd: V(0, 0, 1), dx: 0, hour: 12, wx: 'clear', t: 0, look: null };
     const roadU = lo => ll(ROAD, lo), trq = basis(TRACK, V(.3, .2, 1)), onTr = t => V(Math.sin(TA) * Math.sin(t), Math.cos(TA), Math.sin(TA) * Math.cos(t)).applyQuaternion(trq);
     const inv = (q, u) => { const w = u.clone().applyQuaternion(q.clone().invert()); return Math.atan2(w.x, w.z); };
@@ -379,7 +382,7 @@ const World = (() => {
     const gL = grp(cyl(.075, .085, .3, C.navy, [0, -.15, 0], 12), sph(.1, C.coral, [0, -.3, .04], [1, .6, 1.4])), gR = gL.clone(), gA = grp(cyl(.06, .055, .32, C.gold, [0, -.16, 0], 12), sph(.075, 0xc98d66, [0, -.34, 0])), gB = gA.clone();
     gL.position.set(-.11, .33, 0); gR.position.set(.11, .33, 0); gA.position.set(-.25, .72, 0); gB.position.set(.25, .72, 0); gA.rotation.z = -.2; gB.rotation.z = .2;
     const gFace = makeFace(.338, 0x18214a, { ex: .34, ey: -.02, my: -.36 }), teal = fig(C.teal), gCap = mesh(new T.SphereGeometry(.355, 40, 20, 0, Math.PI * 2, 0, 1.25), teal), gBrim = cyl(.25, .25, .035, teal, [0, .1, .24], 28), gHead = grp(mesh(new T.SphereGeometry(.33, 40, 30), fig(0xd29a72)), gCap, gBrim, gFace.g); gCap.rotation.x = -.18; gBrim.rotation.x = .12; gHead.position.y = 1.07; gHead.scale.setScalar(1.06);
-    const gst = grp(cyl(.19, .23, .48, fig(C.gold), [0, .54, 0], 24), box(.26, .32, .14, C.coral, [0, .58, -.24]), gHead, gL, gR, gA, gB); outline(gst, .015); gFace.set('calm'); gst.visible = false; sc.add(gst);
+    const gst = grp(cyl(.19, .23, .48, fig(C.gold), [0, .54, 0], 24), box(.26, .32, .14, C.coral, [0, .58, -.24]), gHead, gL, gR, gA, gB); outline(gst, .015); gFace.set('calm'); gst.visible = false; sc.add(gst); { const o = spot(.34); o.position.y = -.01; gst.add(o); }
     const solids = () => [[LAKE, LA * 1.2], ...SOL], clear = u => { for (let i = 0; i < 3; i++) for (const [c, a] of solids()) { const e = ang(u, c); if (e < a) { const x = V().crossVectors(c, u); if (x.lengthSq() < 1e-8) x.set(1, 0, 0); u.copy(c).applyAxisAngle(x.normalize(), a * 1.03).normalize(); } } return u; };
     // nobody walks through a tree. Caught between two of them, the visitor slips past (G.free)
     const trees = n => { if (CAMP || G.free > 0) return n; for (const [u, d, w] of TREES) { const a = d / R * .96; if (w.visible && ang(n, u) < a) { const x = V().crossVectors(u, n); if (x.lengthSq() < 1e-8) x.set(u.y, -u.x, 0); n.copy(u).applyAxisAngle(x.normalize(), a); } } return n; };
@@ -416,13 +419,13 @@ const World = (() => {
       let by = .46, bz = 0, br = 0, hr = 0, hy = Math.sin(t * .7) * .25; const step = Math.sin(t * (m === 'run' ? 11 : m === 'jog' ? 12 : 8));
       b.bike.visible = m === 'bike'; b.buoy.visible = m === 'swim'; b.medal.visible = S.act === 'party'; rk.visible = S.act === 'travel'; b.bag.visible = m === 'depart'; if (m === 'depart' && S.wave <= 0 && t % 7 < .1) S.wave = 1.8; scanG.visible = m === 'jog';
       let aL = [0, 0, .25], aR = [0, 0, -.25], lL = [0], lR = [0];
-      if (m === 'walk' || m === 'run' || m === 'jog') { const k = m === 'walk' ? .6 : 1; aL = [step * k, 0, .2]; aR = [-step * k, 0, -.2]; lL = [-step * k]; lR = [step * k]; by += Math.abs(Math.cos(t * (m === 'walk' ? 8 : 11))) * (m === 'walk' ? .05 : .16); br = m === 'run' ? .14 : 0; hy *= .4; }
+      if (m === 'walk' || m === 'run' || m === 'jog') { const k = m === 'walk' ? .6 : 1; aL = [step * k, 0, .2]; aR = [-step * k, 0, -.2]; lL = [-step * k]; lR = [step * k]; by += Math.abs(Math.cos(t * (m === 'walk' ? 8 : 11))) * (m === 'walk' ? .025 : m === 'jog' ? .08 : .13); br = m === 'run' ? .14 : 0; hy *= .4; }
       if (m === 'bike') { const w = t * 9; aL = [-1.25, 0, .05]; aR = [-1.25, 0, -.05]; lL = [-.75 + Math.sin(w) * .5]; lR = [-.75 - Math.sin(w) * .5]; by = .98; bz = -.22; br = .55; hr = -.4; hy = 0; b.wf.userData.k.children.concat(b.wb.userData.k.children).forEach(o => o.type); b.wf.userData.k.rotation.z -= dt * 9; b.wb.userData.k.rotation.z -= dt * 9; }
       if (m === 'swim') { const w = t * 4; by = .12 + Math.sin(t * 2) * .03; bz = -.4; br = 1.42; hr = -1; hy = Math.sin(w) * .4; b.aL.rotation.x = -w % 6.283; b.aR.rotation.x = (-w - Math.PI) % 6.283; aL = null; lL = [Math.sin(t * 13) * .25]; lR = [-Math.sin(t * 13) * .25]; }
       if (m === 'lie') { by = .64; bz = .4; br = -1.32; hr = .3; hy = CAMP ? .3 : -.75; aL = [-.42, 0, .12]; aR = [-.42, 0, -.12]; } humpB.visible = m === 'lie'; [b.lL, b.lR, b.body.children[2], b.body.children[3], b.body.children[4]].forEach(o => o.visible = !humpB.visible && !(E.on && !G.on && b.body.children.indexOf(o) < 5)); flatB.visible = !humpB.visible;
-      if (m === 'zen') { by = .5 + (calm ? 0 : Math.sin(t * 1.3) * .07); aL = [-.75, 0, .75]; aR = [-.75, 0, -.75]; lL = [-1.45, 0, -.75]; lR = [-1.45, 0, .75]; hy = 0; }
+      if (m === 'zen') { by = .14 + (calm ? 0 : Math.sin(t * 1.3) * .008); aL = [-.75, 0, .75]; aR = [-.75, 0, -.75]; lL = [-1.45, 0, -.75]; lR = [-1.45, 0, .75]; hy = 0; }
       if (m === 'eat') { const k = Math.max(0, Math.sin(t * 1.6)); aR = [-1 - k * 1.1, 0, .25 * k]; hr = .15 - k * .2; }
-      if (m === 'fix') { by = .34; br = .4; aL = [-1.2 + step * .2, 0, 0]; aR = [-1.2 - step * .3, 0, 0]; lL = [-.5]; lR = [.3]; }
+      if (m === 'fix') { br = .4; aL = [-1.2 + step * .2, 0, 0]; aR = [-1.2 - step * .3, 0, 0]; lL = [-.5]; lR = [.3]; }
       if (m === 'write') { aR = [-1.1, 0, Math.sin(t * 9) * .12]; aL = [-.9, 0, 0]; hr = .35; hy = 0; br = .1; }
       if (m === 'stretch') { const k = Math.sin(t * .8); br = 0; aL = [0, 0, 2.6 + k * .2]; aR = [0, 0, -2.6 + k * .2]; b.body.rotation.z = k * .35; lL = [0, 0, .25]; lR = [0, 0, -.25]; } else b.body.rotation.z *= .85;
       if (m === 'gaze') { hr = -.5; hy = Math.sin(t * .3) * .2; }
@@ -433,7 +436,11 @@ const World = (() => {
       if (aL) { g(b.aL, ...aL); g(b.aR, ...aR); } g(b.lL, ...lL); g(b.lR, ...lR); { // he looks towards whoever is watching, when his hands are not busy
         const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), a = Math.atan2(V().crossVectors(S.f, c).dot(S.u), S.f.dot(c)), w = E.on || G.on ? 0 : { bike: .3, run: .45, jog: .5, walk: .5, eat: .7, stand: .8, depart: .8, party: .9, write: .6, fix: .5, gaze: .25 }[m] || 0; hy = hy * (1 - w) + Math.max(-1.05, Math.min(1.05, a)) * w; }
       const mood = m === 'lie' ? 'sleep' : S.wave > 0 || S.jump > 0 || m === 'party' ? 'joy' : m === 'zen' ? 'sleep' : S.tired ? 'tired' : (m === 'run' || m === 'bike') && t % 9 > 4.5 ? 'hard' : 'calm'; b.face.set(mood, t % 3.7 < .13); if (G.on) gFace.set(S.wave > 0 ? 'joy' : 'calm', (t + 1.3) % 4.3 < .13);
-      g(b.head, hr, hy, 0); g(b.ant, m === 'lie' ? .75 : 0); const q = Math.min(1, dt * 10); b.body.position.y += (by - b.body.position.y) * q; b.body.position.z += (bz - b.body.position.z) * q; b.body.rotation.x += (br - b.body.rotation.x) * q;
+      g(b.head, hr, hy, 0); g(b.ant, m === 'lie' ? .75 : 0); const q = Math.min(1, dt * 10); 
+      const air = /bike|swim|lie|zen/.test(m); if (air) b.body.position.y += (by - b.body.position.y) * q; b.body.position.z += (bz - b.body.position.z) * q; b.body.rotation.x += (br - b.body.rotation.x) * q;
+      if (!air) { // his lowest shoe is on the ground, whatever his legs are doing. by - .46 is how high he hops
+        const c = b.body.rotation.x, low = Math.min(...[b.lL, b.lR].map(l => { FT.set(0, -.34, .05).applyEuler(l.rotation).add(l.position).applyEuler(b.body.rotation); const a = c + l.rotation.x; return FT.y - Math.hypot(.115 * Math.cos(a), .216 * Math.sin(a)); })); b.body.position.y += (by - .46 - low - .012 - b.body.position.y) * Math.min(1, dt * 30); }
+      const hop = air ? 0 : Math.max(0, by - .46); blob.visible = !/swim|lie/.test(m); blob.scale.set(m === 'zen' ? 1.35 : 1 - hop * .3, 1, m === 'bike' ? 2.6 : m === 'zen' ? 1.35 : 1 - hop * .3);
     }
     // open and close the houses, and turn the opening towards whoever is watching
     function rooms(dt) {
@@ -490,6 +497,8 @@ const World = (() => {
       react(k) { if (k === 'no') { S.no = 2.6; S.wave = S.jump = 0; return; } S.no = 0; S.wave = 2.2; if (k !== 'wave' && S.mode !== 'lie') S.jump = .9; if (k === 'gift' && !calm) burst(18); },
       eyes, lookBy, E,
       skyCss() { sky(); return '#' + bg.getHexString(); }, info: () => ren.info.render, get K() { return K; }, solids: () => solids(), SITE, P, DUST: DUST[0],
+      // height of his lowest shoe above what he stands on, for tests
+      soles() { b.g.updateMatrixWorld(true); const m = b.g.matrixWorld.clone().invert(), v = V(); let y = 9; [b.lL, b.lR].forEach(l => { const o = l.children[2], P = o.geometry.attributes.position, q = m.clone().multiply(o.matrixWorld); for (let i = 0; i < P.count; i++) y = Math.min(y, v.fromBufferAttribute(P, i).applyMatrix4(q).y); }); return y; },
       travelling: () => !S.on, G,
       walk(on, home) { if (on === G.on) return; eyes(false); G.on = on; gst.visible = on; G.to = null; G.dir = [0, 0]; if (on) { const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), x = V().crossVectors(S.u, c).normalize(); G.u.copy(S.u).applyAxisAngle(x, .15).applyAxisAngle(S.u, .5).normalize(); clear(G.u); if (home) G.u.copy(P.home).lerp(P.doorH, 3.9 / 2.6).normalize(); G.f.copy(home ? P.home : S.u).sub(G.u); if (home) { S.cd.copy(G.f).multiplyScalar(-1); S.yaw = 0; S.cp = S.tg = S.up = null; } G.f.addScaledVector(G.u, -G.f.dot(G.u)).normalize(); G.dir = [0, 0]; } },
       // walk to the place on the ground that was tapped
