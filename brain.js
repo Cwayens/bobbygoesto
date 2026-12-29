@@ -199,11 +199,14 @@ const Brain = (() => {
     if (d.topic && !d.acts.some(a => a.k === 'study')) d.topic = null;
   }
   const day = n => n < FIRST ? PRE(n) : week(Math.floor(n / 7))[n % 7];
+  // Carbs from visitors. They only lift how he feels here and now, for one of his days: never his plan, his training, his rest or his diary
+  let FUEL = [null, 0]; const setFuel = (n, c) => { FUEL = [n, Math.max(0, Math.min(8, Math.round(c) || 0))]; };
   function at(ms) {
     const t = (ms - T0) / DAY, n = Math.floor(t), h = n < FIRST ? 10 : (t - n) * 24, d = day(n), i = d.acts.findIndex(a => h < a.e), a = d.acts[i];
     const awake = clamp((h - 6) / 16, 0, 1), nx = d.acts[i + 1] || (n < FIRST ? d.acts[0] : day(n + 1).acts[1]);
-    return { n, h, d, i, a, next: nx, prog: (h - a.s) / (a.e - a.s),
-      fat: Math.round(d.fat0 + (d.fat1 - d.fat0) * awake),
+    const fuel = FUEL[0] === n ? FUEL[1] : 0;
+    return { n, h, d, i, a, fuel, next: nx, prog: (h - a.s) / (a.e - a.s),
+      fat: Math.max(0, Math.round(d.fat0 + (d.fat1 - d.fat0) * awake) - fuel),
       en: Math.round(clamp(h < 6 ? 45 + h * 8 : 95 - awake * 52 - d.fat0 * .18 + (a.k === 'coffee' ? 8 : 0))),
       mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : h > 7 && d.entry ? 1 : null };
   }
@@ -437,6 +440,6 @@ const Brain = (() => {
   }
   const CN = { zen: 'meditating on a little hill', coffee: 'eating at the camp kitchen', swim: 'swimming near the race camp', bike: 'on an easy ride', run: 'on an easy run', fix: 'putting the bike together', mail: 'reading the notice board', stars: 'looking up at the moon', shoes: 'checking his shoes', explore: 'exploring' }, CP = { sleep: 'his tent', nap: 'his tent', zen: 'a quiet hill', coffee: 'the camp kitchen', swim: 'the water', bike: 'the road', run: 'the path', fix: 'the bike stand', mail: 'the notice board', stretch: 'the grass', diary: 'the camping table', study: 'the camping table', shoes: 'his shoes', stars: 'his folding chair', explore: 'have a look around', travel: 'the moon' };
   const label = (k, c) => c && CN[k] || NAMES[k], place = (k, c) => c && CP[k] || PLACE[k];
-  return { DAY, FIRST, dayNo, moment, trip, trips, camp, progress, world, doing, hero, approach, setReal, likes, nextRace, ask, safe, claim, feel, WORDS, setIdeas, ideaDay, DOES: Object.keys(IDO), BUILDS: CAT.map(x => [x.id, x.t]), dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
+  return { DAY, FIRST, dayNo, moment, trip, trips, camp, progress, world, doing, hero, approach, setReal, likes, nextRace, ask, safe, claim, feel, WORDS, setIdeas, setFuel, dayOf, ideaDay, DOES: Object.keys(IDO), BUILDS: CAT.map(x => [x.id, x.t]), dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Brain;

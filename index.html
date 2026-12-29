@@ -27,8 +27,6 @@ button:hover{background:#fff}
 h1,h2,h3,p{margin:0}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
-#vis{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse 78% 74% at 50% 48%,transparent 74%,#10183aa6 100%)}
-body.visor #vis{opacity:1}
 body.eyes :is(#tabs,#say,#ig,#why){display:none!important}
 #top{position:fixed;top:max(18px,env(safe-area-inset-top,0px));left:max(20px,env(safe-area-inset-left,0px));right:20px;display:flex;justify-content:space-between;gap:16px;pointer-events:none;color:var(--ink,var(--navy));transition:color 1.5s}
 h1{font-size:clamp(17px,2vw,20px);font-weight:600;line-height:1.2}
@@ -42,9 +40,11 @@ h1{font-size:clamp(17px,2vw,20px);font-weight:600;line-height:1.2}
 #bub{position:fixed;left:0;top:0;max-width:min(270px,72vw);background:var(--cream);color:var(--navy);padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.38;opacity:0;transition:opacity .25s;pointer-events:none;overflow-wrap:break-word;box-shadow:0 5px 0 #14204a22}
 #bub.on{opacity:1}
 #bub::after{content:"";position:absolute;left:var(--tail,50%);bottom:-9px;margin-left:-9px;border:9px solid transparent;border-top-color:var(--cream);border-bottom:0}
-#bar{position:fixed;left:50%;translate:-50% 0;bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(700px,calc(100vw - 24px));display:grid;gap:10px}
+#bar{position:fixed;left:0;right:0;margin-inline:auto;bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(700px,calc(100vw - 24px));display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #acts,#tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
 #acts button,#tabs button{flex:none;font-size:15px}
+#row{display:flex;gap:8px;align-items:center;justify-content:space-between}#row,#go{pointer-events:none}#acts{flex:0 1 auto}#go{flex:none}#go button{pointer-events:auto;background:var(--coral);color:#101838;flex:none;font-size:15px;white-space:pre}#go button:hover{background:#ff8168}#go button[hidden]{display:none}
+@media(min-width:761px){#go{position:fixed;right:max(20px,env(safe-area-inset-right,0px));top:54%}#go button{min-height:56px;border-radius:28px;padding:0 24px;font-size:17px}}
 #acts button{background:var(--gold)}#acts button:hover{background:#f2bd5c}
 #say{display:flex;gap:6px;background:var(--cream);border-radius:28px;padding:6px}
 #say input{flex:1;border:0;background:none;padding:0 14px;font-size:16px;outline-offset:-2px;border-radius:22px}
@@ -90,16 +90,15 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 @media(max-width:760px){
  #pan{top:auto;left:0;right:0;bottom:0;width:100%;height:62dvh;border-radius:28px 28px 0 0}
  #why{font-size:14px;max-width:26ch}#tabs{gap:5px;display:grid;grid-template-columns:repeat(4,1fr)}#tabs button{padding:0 4px;font-size:13px;white-space:nowrap}
- #acts button{padding:0 13px;font-size:14px}body.open #bar{visibility:hidden}body.open #why{display:none}
+ #acts button,#go button{padding:0 13px;font-size:14px}#go span{display:none}body.open #bar{visibility:hidden}body.open #why{display:none}
 }
-@media(min-width:761px){body.open #clock{visibility:hidden}body.open #bar{left:calc((100vw - 414px)/2);width:min(700px,calc(100vw - 450px))}}
+@media(min-width:761px){body.open #clock{visibility:hidden}body.open #go{display:none}body.open #bar{right:414px;width:min(700px,calc(100vw - 450px))}}
 @media(max-height:560px){#why{display:none}#place{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="Bobby on his little moon"></canvas>
-<div id="vis"></div>
 <p id="err">The moon is rising …</p>
 <div id="top">
   <div><h1>Bobby goes to</h1><div id="place"></div><p id="why"></p></div>
@@ -108,15 +107,15 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 <div id="bub" role="status" aria-live="polite"></div>
 <div id="bar">
   <p id="hint" role="status" hidden></p>
-  <div id="acts" role="group" aria-label="Do something for Bobby"></div>
+  <div id="row"><div id="acts" role="group" aria-label="Do something for Bobby"></div><div id="go"></div></div>
   <form id="say"><input id="msg" maxlength="280" autocomplete="off" aria-label="Write to Bobby" placeholder="Write to Bobby"><button>Say it</button></form>
   <div id="tabs"></div>
   <a id="ig" href="https://www.instagram.com/bobby_goes_to/" target="_blank" rel="noopener">Sponsors, races and collaborations: message Bobby on Instagram</a>
 </div>
 <aside id="pan" hidden aria-labelledby="ph"><header><h2 id="ph"></h2><button id="x" aria-label="Close">×</button></header><div id="body"></div></aside>
 <script src="three.min.js"></script>
-<script src="brain.js?v=21"></script>
-<script src="world.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="brain.js?v=23"></script>
+<script src="world.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

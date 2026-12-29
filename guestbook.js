@@ -125,6 +125,11 @@ export default {
         const { results } = await db.prepare('SELECT t, act, reply FROM plans ORDER BY t DESC LIMIT 3000').all();
         return J(results.map(x => x.t > now - 10 * DAY ? x : { t: x.t, act: x.act }), 200, { ...cors, 'cache-control': 'public, max-age=20' });
       }
+      if (path === '/carbs') { // helpings today, for all visitors together. Counted with the daily hash only, gone after a day
+        const n = Brain.dayOf(now), k = 'carb' + n; let ok = true;
+        if (req.method === 'POST') { if (!allowed) return J({ error: 'origin' }, 403, cors); ok = await take(db, await visitor(req, env, now), now, k, 3, 3, 300); } else if (req.method !== 'GET') return J({ error: 'not found' }, 404, cors);
+        const c = await db.prepare('SELECT COUNT(*) AS c FROM hits WHERE kind = ? AND t > ?').bind(k, now - DAY).first(); return J({ n, c: c.c }, ok ? 200 : 429, cors);
+      }
       if (path === '/chat' && req.method === 'POST') return allowed ? await chat(req, env, db, now, cors) : J({ error: 'origin' }, 403, cors);
       if (path === '/entries' && req.method === 'POST') {
         if (!allowed) return J({ error: 'origin' }, 403, cors);
