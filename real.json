@@ -20,7 +20,13 @@
    "start": "2027-02-27T22:10:00Z",
    "source": "https://www.2xutriathlonseries.com.au/race-4/",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "Elwood lies by Port Phillip Bay, 8 km from the middle of Melbourne.",
+    "Elwood used to be a swamp. Then they dug a canal to the bay.",
+    "Some streets are named after waves and foam, and some after poets."
+   ],
+   "placeSource": "https://en.wikipedia.org/wiki/Elwood,_Victoria"
   },
   {
    "id": "oro-valley-2027",
@@ -78,7 +84,13 @@
    "start": "2027-04-25T12:45:00Z",
    "source": "https://runsignup.com/Race/Info/FL/SAINTPETERSBURG/StAnthonys",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "St. Petersburg has 244 miles of shoreline.",
+    "The city once had 768 days of sunshine in a row. The streak began in 1967.",
+    "A trail of 54 miles runs from coast to coast."
+   ],
+   "placeSource": "https://www.stpete.org/about/"
   },
   {
    "id": "st-anthonys-olympic-2027",
@@ -99,7 +111,13 @@
    "start": "2027-04-25T10:50:00Z",
    "source": "https://runsignup.com/Race/Info/FL/SAINTPETERSBURG/StAnthonys",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "St. Petersburg has 244 miles of shoreline.",
+    "The city once had 768 days of sunshine in a row. The streak began in 1967.",
+    "A trail of 54 miles runs from coast to coast."
+   ],
+   "placeSource": "https://www.stpete.org/about/"
   },
   {
    "id": "san-diego-2027",
@@ -150,7 +168,13 @@
    "dist": "half",
    "source": "https://challengefamily.com/races/",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "The lake lies 655 metres above the sea.",
+    "In summer the water in the lake can reach 24 degrees.",
+    "There is a promenade along the lake, with green areas and shallow water."
+   ],
+   "placeSource": "https://tyrol.com/activities/sport/swimming/lakes-swimming-pools/walchsee-lake"
   },
   {
    "id": "roth-2027",
@@ -185,7 +209,13 @@
    },
    "source": "https://www.olympiapark.de/en/events/munich-triathlon-2027-n6124",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "The Olympic Hill is about 60 metres high and was largely made from rubble.",
+    "The Olympic Lake was made by damming an old canal, and it has an island for birds.",
+    "The park was made without fences."
+   ],
+   "placeSource": "https://olympiapark.muenchen.de/en/olympiapark/parkanlage.html"
   },
   {
    "id": "norseman-2027",
@@ -215,7 +245,13 @@
    "dist": "half",
    "source": "https://challengefamily.com/races/",
    "checked": "2026-12-29",
-   "from": "2026-12-30"
+   "from": "2026-12-30",
+   "place": [
+    "For centuries, the place where Almere stands was under water.",
+    "The first official houses in Almere were finished in 1976.",
+    "The first people here lived in eight wooden houses while the city was built."
+   ],
+   "placeSource": "https://www.visitalmere.com/en/city-guide/history"
   },
   {
    "id": "vieux-boucau-2027",
