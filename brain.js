@@ -87,6 +87,17 @@ const Brain = (() => {
     const kk = pick(r, c); BLK[n] = { k: kk, from: k, ratio: null, luck0: .88 + r() * .24, tired, ill };
   }
   const level = n => { const w = Math.floor(Math.max(0, n) / 7); sim(w); return 1 - Math.exp(-X[w] / TAU); };
+  /* Rigtige løb, cykler, sko og nyheder fra Jorden (real.json). Han vælger selv, hvad han kigger på, og siger kun det, der står i "fact". */
+  let real = [];
+  const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0, one = (t, m) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, m), stamp = d => Date.parse(d + 'T00:00:00Z');
+  const setReal = o => { real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), off: !!x.off })); };
+  const days = (n, date) => Math.round((stamp(date) - start(n)) / DAY);
+  const known = n => real.filter(x => !x.off && x.from <= start(n) && (x.type !== 'race' || x.date && days(n, x.date) > 0));
+  const likes = (n, type) => known(n).filter(x => !type || x.type === type).map(x => ({ ...x, away: x.date ? days(n, x.date) : null, like: rng(hash(x.id) % 99991)() })).sort((a, b) => b.like - a.like);
+  function earth(n) {
+    const r = rng(n * 23 + 19), l = likes(n); if (!l.length || r() > .2) return ''; const x = l[Math.floor(r() * r() * l.length)];
+    return x.type === 'race' ? `Looked at a race on Earth: ${x.name}${x.where ? ', ' + x.where : ''}. ${x.fact} It is ${x.away} of my days away. I am only looking. For now.` : x.type === 'news' ? `News from Earth: ${x.fact}` : `Spent a while looking at the ${x.name}. ${x.fact} I didn’t buy anything. I just looked, for a long time.`;
+  }
   /* Et tilbageslag er mere sandsynligt, når han har været træt */
   const back = w => { if (w < 3 || races(w)) return null; sim(w); const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 3 + Math.floor(r() * 2) } : null; };
   const approach = n => { const w = Math.floor(Math.max(0, n) / 7), i = Math.floor(w / BL); sim(i * BL); const V = b => ({ day: b.from * 7, key: b.k, title: TRY[b.k].t, why: TRY[b.k].why, worked: b.ratio == null ? null : b.good, result: b.ratio == null ? '' : b.good ? TRY[b.k].ok : TRY[b.k].no }); return { now: { ...V(BLK[i]), worked: null, result: '' }, past: BLK.slice(0, i).map(V).reverse(), habits: HAB.filter(h => h.from <= i * BL).map(h => TRY[h.k].t), tired: BLK[i].tired, ill: BLK[i].ill }; };
@@ -180,7 +191,7 @@ const Brain = (() => {
     lab: 'Ran on the treadmill in the Engine Room and looked at graphs. I liked the green one.', fix: 'Spent the afternoon looking for a noise in the bike. It was my water bottle.', mail: 'The mailbox was empty, but I got to look forward to it on the way there.', stretch: 'Stretched and made sounds I am not proud of.', nap: 'Took a twenty-minute nap. It lasted an hour and a half.', garden: 'Watered the broccoli and told it about my heart rate.', cook: 'Made energy bars from dates and oats. They look like moon rocks and taste better.',
     shoes: 'Spent an hour at the shoe wall. Bought nothing. I think.',
     dust: 'The stardust got into everything, including the chain.', meteor: 'Shooting stars all day. I wished for new legs.', sol: 'The solar storm confused my watch. Apparently I ran at 400 km/h.',
-    end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'My legs are sore. The normal kind, the kind that passes.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.'],
+    end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'My legs are sore. The normal kind, the kind that passes.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.', 'On Earth, five hours went by today. Here it was a whole day. I got more done than you, but I also ate more.', 'Almost five of my days fit into one of yours. That is a lot of breakfasts.'],
     eve: 'I signed up for a race tomorrow, {x}. I have laid out my kit three times.'
   };
   const NEW = { swim: ['Swam {d}. It took breaks. I mean, I did.', '{d} in the water. I am learning to breathe out under water. It is harder than it sounds.', 'Swam {d}. A log overtook me. There are no trees by the lake, so I don’t know where it came from.'], bike: ['Rode {d}. My legs asked who had signed them up for this.', '{d} on the bike. Learned that saddles are a lifestyle.', 'Rode {d} and waved at a rock, because I thought it was another cyclist.'], run: ['Ran {d}. Walked a bit of it, but in a sporty way.', '{d} of running. Started too fast, so I walked for a while and tried again, slower.', 'Ran {d}. Slowed down twice so I could keep humming.'] };
@@ -211,6 +222,7 @@ const Brain = (() => {
       if (d.i === 5 && d.entry) out.push(L.eve.replace('{x}', d.entry));
     }
     if (n > 0 && n % (7 * BL) === 0) { const a = approach(n), p = a.past[0]; out.push(`I looked back at the last four weeks, where I tried ${p.title}. ${p.result} From now on I am trying ${a.now.title}. ${a.now.why}`); if (d.kind !== 'back') title = p.worked ? 'New plan' : 'Lesson learned'; }
+    const e = earth(n); if (e) out.push(e);
     gear(Math.max(G.n, n + 1)); out.push(...G.ev[n] || []);
     out.push(pick(r, L.end));
     return { n, title, text: out.join(' '), d };
@@ -268,7 +280,6 @@ const Brain = (() => {
   const progress = n => { gear(n); return { n: Math.max(n, FIRST), level: Math.round(level(n) * 100), longest: { ...G.long }, best: { ...G.best }, races: G.races.slice(), total: { ...G.sum }, next: nextRace(n), rank: G.goal ? PATH[G.goal - 1][1] : 'Beginner', step: G.goal, steps: PATH.length, done: G.steps.slice(), goal: PATH[G.goal] ? PATH[G.goal][0] : 'Stay curious' }; };
   /* Interesser, som ejeren giver ham. Hvornår og hvor meget han dyrker dem, vælger han selv. */
   let ints = [];
-  const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0;
   const setInterests = a => { ints = a.filter(x => x && x.name && +x.t > 0); for (const k in cache) delete cache[k]; };
   const care = (x, w) => { const r = rng((hash(x) % 99991) + w * 13); return .15 + r() * .85; };
   function weave(d) {
@@ -285,6 +296,6 @@ const Brain = (() => {
     ['weight', /\b(los(e|ing) (some )?weight|weight ?loss|lose \w+ (kilos?|kg|pounds|lbs)|calori\w*|fasting|diet(s|ing)?|skinny|too fat|body ?fat|bmi|race weight|burn(ing)? (off|fat)|tab(e|t) (mig|\w+ kilo|vægt)|vægttab|kalorie\w*|faste(r|kur)?|slankekur|for tyk|fedtprocent)\b/i, 'I don’t do numbers about bodies or calories up here. Food is energy, and it is the best part of the day. If it worries you, please talk to a doctor or a dietitian.']];
   const safe = t => { const h = SAFE.find(x => x[1].test(String(t).replace(/’/g, "'"))); return h ? { kind: h[0], text: h[2] } : null; };
   const label = k => NAMES[k], place = k => PLACE[k];
-  return { DAY, FIRST, dayNo, moment, progress, approach, nextRace, ask, safe, dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
+  return { DAY, FIRST, dayNo, moment, progress, approach, setReal, likes, nextRace, ask, safe, dist, level, SPORT, at, day, diary, between, gear, setInterests, care, label, place, ord, start, dayOf, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Brain;
