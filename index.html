@@ -49,7 +49,7 @@ h1{font-size:clamp(17px,2vw,20px);font-weight:600;line-height:1.2}
 #say input::placeholder,textarea::placeholder{color:var(--mut)}
 #say button,.pri{background:var(--navy)!important;color:var(--cream)}
 #say button:hover,.pri:hover{background:#24357a!important}
-#tabs{justify-content:center}
+#tabs{justify-content:center}#hint{justify-self:center;background:#14204ae0;color:var(--cream);font-size:14px;padding:6px 14px;border-radius:16px;text-align:center}#bar,#acts,#tabs{pointer-events:none}#acts button,#tabs button,#say,#ig{pointer-events:auto}#hint[hidden],#acts button[hidden]{display:none}#body>button{margin:4px 8px 10px 0}
 #tabs button{background:#14204ae0;color:var(--cream)}
 #tabs button:hover{background:var(--navy)}
 #tabs button[aria-expanded=true]{background:var(--coral);color:var(--navy)}
@@ -87,8 +87,8 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 #err{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}
 @media(max-width:760px){
  #pan{top:auto;left:0;right:0;bottom:0;width:100%;height:62dvh;border-radius:28px 28px 0 0}
- #why{font-size:14px;max-width:26ch}#tabs{gap:5px;display:grid;grid-template-columns:repeat(3,1fr)}#tabs button{padding:0 4px;font-size:13px;white-space:nowrap}
- body.open #bar{visibility:hidden}body.open #why{display:none}
+ #why{font-size:14px;max-width:26ch}#tabs{gap:5px;display:grid;grid-template-columns:repeat(4,1fr)}#tabs button{padding:0 4px;font-size:13px;white-space:nowrap}
+ #acts button{padding:0 13px;font-size:14px}body.open #bar{visibility:hidden}body.open #why{display:none}
 }
 @media(min-width:761px){body.open #clock{visibility:hidden}body.open #bar{left:calc((100vw - 414px)/2);width:min(700px,calc(100vw - 450px))}}
 @media(max-height:560px){#why{display:none}#place{font-size:30px}}
@@ -104,6 +104,7 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 </div>
 <div id="bub" role="status" aria-live="polite"></div>
 <div id="bar">
+  <p id="hint" role="status" hidden></p>
   <div id="acts" role="group" aria-label="Do something for Bobby"></div>
   <form id="say"><input id="msg" maxlength="280" autocomplete="off" aria-label="Write to Bobby" placeholder="Write to Bobby"><button>Say it</button></form>
   <div id="tabs"></div>
@@ -111,8 +112,8 @@ form.f{display:grid;gap:10px;margin:0 0 20px}
 </div>
 <aside id="pan" hidden aria-labelledby="ph"><header><h2 id="ph"></h2><button id="x" aria-label="Close">×</button></header><div id="body"></div></aside>
 <script src="three.min.js"></script>
-<script src="brain.js?v=11"></script>
-<script src="world.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="brain.js?v=12"></script>
+<script src="world.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

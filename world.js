@@ -137,14 +137,28 @@ const World = (() => {
       travel: { at: ll(ROAD - 1, 69.5), mode: 'depart', face: ll(ROAD, 82) },
       sleep: { at: P.bed, mode: 'lie', face: ll(40, 183) }, nap: { at: P.bed, mode: 'lie', face: ll(40, 183) }, zen: { at: P.top, mode: 'zen' }, coffee: { at: P.cafeS, mode: 'eat', face: ll(13.5, 113) }, lab: { at: P.labS, mode: 'jog', face: ll(10, 217) }, garden: { at: P.gardenS, mode: 'fix', face: P.garden }, cook: { at: P.gardenS, mode: 'write', face: P.garden }, fix: { at: P.shopS, mode: 'fix', face: ll(-10, 269) }, mail: { at: P.mailS, mode: 'eat', face: P.mail }, study: { at: P.deskS, mode: 'write', face: P.desk }, shoes: { at: P.rackS, mode: 'eat', face: P.rack }, stretch: { at: P.mat, mode: 'stretch' }, diary: { at: P.deskS, mode: 'write', face: P.desk }, stars: { at: P.star, mode: 'gaze', face: ll(66, 88) }, party: { at: P.goalS, mode: 'party', face: ll(ROAD, 350) } };
     function setActivity(k, jump, item) { if (S.act === k && S.item === item && !jump) return; S.item = item; if (k === 'build' || k === 'use') { const q = SITE[item] || [P.mat, P.mat]; ACT[k] = { at: q[1], mode: k === 'build' ? 'fix' : /bench/.test(item) ? 'gaze' : /moon2|mast|mill/.test(item) ? 'gaze' : 'eat', face: q[0] }; } const swimOut = S.mode === 'swim'; S.act = k; S.on = false; S.th = null; const a = ACT[k]; if (jump) { S.snapCam = true; if (a.face) { S.u.copy(a.at); S.f.copy(a.face).sub(S.u).addScaledVector(S.u, -a.face.clone().sub(S.u).dot(S.u)).normalize(); } else if (a.loop) S.f.copy(a.loop(1.23)).sub(a.loop(1.2)).normalize(); S.u.copy(a.at || a.loop(1.2)); S.on = true; S.th = 1.2; } }
-    function stepTo(g, dt, sp) {
-      const d = ang(S.u, g); if (d < .03) return true;
-      const ax = V().crossVectors(S.u, g); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize(); const n = S.u.clone().applyAxisAngle(ax, Math.min(d, sp * dt / R));
+    function stepTo(g, dt, sp, o = S) {
+      const d = ang(o.u, g); if (d < .03) return true;
+      const ax = V().crossVectors(o.u, g); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize(); const n = o.u.clone().applyAxisAngle(ax, Math.min(d, sp * dt / R));
       const push = (c, a) => { const e = ang(n, c); if (e < a && ang(g, c) > a * .98) { const side = V().crossVectors(c, n).normalize(); n.copy(c).applyAxisAngle(side, a); const tg = V().crossVectors(side.crossVectors(c, n), c).normalize(); const s = V().crossVectors(c, n).normalize(); const sg = Math.sign(s.clone().cross(n).dot(c) || 1) * (V().crossVectors(n, g).dot(c) >= 0 ? 1 : -1); n.applyAxisAngle(c, Math.abs(sg) * (V().crossVectors(n, g).dot(c) >= 0 ? 1 : -1) * sp * dt / R / Math.sin(a) * .9); } };
       push(LAKE, LA * 1.2); SOL.forEach(([c, a]) => push(c, a));
-      face(n.clone().sub(S.u), dt); S.u.copy(n).normalize(); return false;
+      face(n.clone().sub(o.u), dt, o); o.u.copy(n).normalize(); return false;
     }
-    const face = (d, dt) => { d.addScaledVector(S.u, -d.dot(S.u)); if (d.lengthSq() < 1e-10) return; d.normalize(); if (d.dot(S.f) < -.98) S.f.addScaledVector(V().crossVectors(S.u, S.f), .3); S.f.lerp(d, Math.min(1, dt * 7)).addScaledVector(S.u, -S.f.dot(S.u)); if (S.f.lengthSq() < 1e-4) S.f.copy(d); S.f.normalize(); };
+    const face = (d, dt, o = S) => { d.addScaledVector(o.u, -d.dot(o.u)); if (d.lengthSq() < 1e-10) return; d.normalize(); if (d.dot(o.f) < -.98) o.f.addScaledVector(V().crossVectors(o.u, o.f), .3); o.f.lerp(d, Math.min(1, dt * 7)).addScaledVector(o.u, -o.f.dot(o.u)); if (o.f.lengthSq() < 1e-4) o.f.copy(d); o.f.normalize(); };
+    // the visitor's own little figure, seen only by the visitor
+    const G = { on: false, u: V(0, 1, 0), f: V(0, 0, 1), to: null, dir: [0, 0], moving: false, w: 0, stuck: 0 };
+    const gL = grp(cyl(.075, .085, .3, C.navy, [0, -.15, 0], 12), sph(.1, C.coral, [0, -.3, .04], [1, .6, 1.4])), gR = gL.clone(), gA = grp(cyl(.06, .055, .32, C.gold, [0, -.16, 0], 12), sph(.075, 0xc98d66, [0, -.34, 0])), gB = gA.clone();
+    gL.position.set(-.11, .33, 0); gR.position.set(.11, .33, 0); gA.position.set(-.25, .72, 0); gB.position.set(.25, .72, 0); gA.rotation.z = -.2; gB.rotation.z = .2;
+    const gst = grp(cyl(.19, .23, .48, C.gold, [0, .54, 0], 20), sph(.23, 0xc98d66, [0, .98, 0]), sph(.245, C.teal, [0, 1.04, -.02], [1, .85, 1]), cyl(.17, .17, .03, C.teal, [0, 1.02, .17], 20), box(.26, .32, .14, C.coral, [0, .58, -.24]), sph(.03, C.navy, [-.08, .96, .215]), sph(.03, C.navy, [.08, .96, .215]), gL, gR, gA, gB); gst.visible = false; sc.add(gst);
+    const solids = () => [[LAKE, LA * 1.2], ...SOL], clear = u => { for (let i = 0; i < 3; i++) for (const [c, a] of solids()) { const e = ang(u, c); if (e < a) { const x = V().crossVectors(c, u); if (x.lengthSq() < 1e-8) x.set(1, 0, 0); u.copy(c).applyAxisAngle(x.normalize(), a * 1.03).normalize(); } } return u; };
+    function guest(dt) {
+      if (!G.on) return; const [x, y] = G.dir; let mv = false;
+      if (x || y) { G.to = null; const c = S.cd.clone().applyAxisAngle(G.u, S.yaw), fw = c.multiplyScalar(-1).addScaledVector(G.u, -c.dot(G.u)).normalize(), rt = V().crossVectors(fw, G.u), d = fw.multiplyScalar(y).addScaledVector(rt, x).normalize(), n = G.u.clone().addScaledVector(d, 2.7 * dt / R).normalize(); clear(n); face(d, dt, G); G.u.copy(n); if (x) S.cd.lerp(G.f.clone().multiplyScalar(-1).applyAxisAngle(G.u, -S.yaw), Math.min(1, dt * .7)); mv = true; }
+      else if (G.to) { const a = G.u.clone(); if (stepTo(G.to, dt, 2.7, G)) G.to = null; else { mv = true; const e = ang(G.u, G.to); if (e < G.best - .004) { G.best = e; G.stuck = 0; } else if ((G.stuck += dt) > 3) G.to = null; } }
+      G.moving = mv; G.w += mv ? dt * 9 : 0; const k = mv ? Math.sin(G.w) * .7 : 0, q = Math.min(1, dt * 14); [[gL, -k], [gR, k], [gA, k], [gB, -k]].forEach(([o, r]) => o.rotation.x += (r - o.rotation.x) * q);
+      gst.position.copy(G.u).multiplyScalar(R + .03 + (mv ? Math.abs(Math.cos(G.w)) * .04 : 0)); gst.quaternion.copy(basis(G.u, G.f));
+    }
+    const SPOT = [['home', P.home, 13], ['cafe', P.cafe, 12], ['lab', P.lab, 12], ['shop', P.shop, 10], ['rack', P.rack, 6], ['mail', P.mail, 2], ['star', P.star, 2], ['mat', P.mat, 2], ['desk', P.desk, 5.5], ['garden', P.garden, 9], ['lake', LAKE, 20.4], ['track', TRACK, 14.5]];
     const k4 = [[0, 0x0a1030], [5, 0x141a48], [6.5, 0xe79a86], [8.5, 0x9fd4d6], [15.5, 0x8fcbd2], [18, 0xf0a77e], [19.6, 0x6b4a80], [21, 0x141a48], [24, 0x0a1030]], kc = k4.map(x => new T.Color(x[1])), bg = new T.Color();
     function sky() { const h = S.hour; let i = k4.findIndex(x => x[0] > h) - 1; if (i < 0) i = k4.length - 2; const f = (h - k4[i][0]) / (k4[i + 1][0] - k4[i][0]); bg.copy(kc[i]).lerp(kc[i + 1], f); if (S.wx === 'dust') bg.lerp(new T.Color(0xd9a27c), .25 * day()); if (S.wx === 'sol') bg.lerp(new T.Color(0xf4c66a), .4 * day()); sc.background = bg; }
     const day = () => { const h = S.hour; return Math.max(0, Math.min(1, Math.min((h - 5.5) / 2, (20.5 - h) / 2))); };
@@ -178,15 +192,16 @@ const World = (() => {
         } else if (!S.on) { S.mode = ang(S.u, LAKE) < LA ? 'swim' : 'walk'; if (stepTo(a.at, dt, 2.6)) { S.on = true; S.u.copy(a.at); } }
         else { S.mode = a.mode; if (a.face) face(a.face.clone().sub(S.u), dt); else if (S.act === 'zen' || S.act === 'party') face(S.cd.clone(), dt); }
       }
+      guest(dt); const W = G.on ? G : S;
       const h = S.mode === 'swim' ? .03 : S.act === 'zen' && S.on ? .27 : .02; b.g.position.copy(S.u).multiplyScalar(R + h); b.g.quaternion.copy(basis(S.u, S.f)); pose(dt);
-      S.zoom += (S.tz - S.zoom) * Math.min(1, dt * 5); S.cd.addScaledVector(S.u, -S.cd.dot(S.u)).normalize();
-      if (!still && S.act !== 'zen' && S.act !== 'party') { const vw = S.on && /shoes|garden|cook|diary|study|stars|mail|lab|build|use/.test(S.act) ? 2 : S.on ? .85 : 1.3, w = S.f.clone().applyAxisAngle(S.u, vw), w2 = S.f.clone().applyAxisAngle(S.u, -vw), g = w.dot(S.cd) >= w2.dot(S.cd) - .02 ? w : w2; S.cd.lerp(g, S.snapCam ? 1 : 1 - Math.exp(-dt * .9)); S.snapCam = false; }
-      if (S.cd.lengthSq() < 1e-4) S.cd.copy(S.f); S.cd.normalize();
-      const asp = cam.aspect, dist = (asp < 1 ? 11.5 : 9.2) * S.zoom, d = S.cd.clone().applyAxisAngle(S.u, S.yaw), tgt = S.u.clone().multiplyScalar(R + .9);
+      S.zoom += (S.tz - S.zoom) * Math.min(1, dt * 5); S.cd.addScaledVector(W.u, -S.cd.dot(W.u)).normalize();
+      if (!still && !G.on && S.act !== 'zen' && S.act !== 'party') { const vw = S.on && /shoes|garden|cook|diary|study|stars|mail|lab|build|use/.test(S.act) ? 2 : S.on ? .85 : 1.3, w = S.f.clone().applyAxisAngle(S.u, vw), w2 = S.f.clone().applyAxisAngle(S.u, -vw), g = w.dot(S.cd) >= w2.dot(S.cd) - .02 ? w : w2; S.cd.lerp(g, S.snapCam ? 1 : 1 - Math.exp(-dt * .9)); S.snapCam = false; }
+      if (S.cd.lengthSq() < 1e-4) S.cd.copy(W.f); S.cd.normalize();
+      const asp = cam.aspect, dist = (asp < 1 ? 11.5 : 9.2) * S.zoom, d = S.cd.clone().applyAxisAngle(W.u, S.yaw), tgt = W.u.clone().multiplyScalar(R + .9);
       const far = Math.max(0, Math.min(1, (S.zoom - 1.6) / 2)); tgt.multiplyScalar(1 - far * .85);
-      const cp = tgt.clone().addScaledVector(d, Math.cos(S.pitch) * dist).addScaledVector(S.u, Math.sin(S.pitch) * dist), first = !S.cp; S.cp = S.cp || cp.clone(); S.tg = S.tg || tgt.clone(); S.up = S.up || S.u.clone(); const k = first || still ? 1 : 1 - Math.exp(-dt * 5); S.cp.lerp(cp, k); S.tg.lerp(tgt, k); S.up.lerp(S.u, k).normalize(); if (S.cp.length() < R + 1) S.cp.setLength(R + 1);
+      const cp = tgt.clone().addScaledVector(d, Math.cos(S.pitch) * dist).addScaledVector(W.u, Math.sin(S.pitch) * dist), first = !S.cp; S.cp = S.cp || cp.clone(); S.tg = S.tg || tgt.clone(); S.up = S.up || W.u.clone(); const k = first || still ? 1 : 1 - Math.exp(-dt * 5); S.cp.lerp(cp, k); S.tg.lerp(tgt, k); S.up.lerp(W.u, k).normalize(); if (S.cp.length() < R + 1) S.cp.setLength(R + 1);
       cam.position.copy(S.cp); cam.up.copy(S.up); cam.lookAt(S.tg);
-      const right = V(1, 0, 0).applyQuaternion(cam.quaternion), dy = day(), arc = (S.hour - 6) / 14 * Math.PI, el = Math.max(.35, Math.sin(arc)); sun.position.copy(S.tg).addScaledVector(S.u, el * 20).addScaledVector(right, Math.cos(arc) * -14 - 4).addScaledVector(d, 7); sun.target.position.copy(S.u).multiplyScalar(R); sun.intensity = .4 + dy * .5; sun.color.set(0x9db4ff).lerp(new T.Color(S.hour > 17 || S.hour < 8 ? 0xffd2a8 : 0xfff4e0), dy); hemi.intensity = .42 + dy * .06; hemi.color.set(0x8c9cf0).lerp(new T.Color(0xffffff), dy); hemi.groundColor.set(0x3a3f78).lerp(new T.Color(0xd8bd94), dy);
+      const right = V(1, 0, 0).applyQuaternion(cam.quaternion), dy = day(), arc = (S.hour - 6) / 14 * Math.PI, el = Math.max(.35, Math.sin(arc)); sun.position.copy(S.tg).addScaledVector(W.u, el * 20).addScaledVector(right, Math.cos(arc) * -14 - 4).addScaledVector(d, 7); sun.target.position.copy(W.u).multiplyScalar(R); sun.intensity = .4 + dy * .5; sun.color.set(0x9db4ff).lerp(new T.Color(S.hour > 17 || S.hour < 8 ? 0xffd2a8 : 0xfff4e0), dy); hemi.intensity = .42 + dy * .06; hemi.color.set(0x8c9cf0).lerp(new T.Color(0xffffff), dy); hemi.groundColor.set(0x3a3f78).lerp(new T.Color(0xd8bd94), dy);
       glow.forEach((m, i) => m.emissiveIntensity = m === glass ? .2 + (1 - dy) * .5 : .15 + (1 - dy) * 1.1); starM.opacity = 1 - dy * .85; sky();
       const back = V(0, 0, -1).applyQuaternion(cam.quaternion), cu = V(0, 1, 0).applyQuaternion(cam.quaternion); earth.position.copy(cam.position).addScaledVector(back, 150).addScaledVector(right, asp < 1 ? 17 : 46 * Math.min(1.2, asp / 1.6)).addScaledVector(cu, asp < 1 ? 28 : 27); earth.rotation.y = S.t * .03; earth.scale.setScalar(asp < 1 ? .62 : .8);
       blades.rotation.z = S.t * .9; moon2.position.copy(cam.position).addScaledVector(back, 70).addScaledVector(right, asp < 1 ? -9 : -25).addScaledVector(cu, asp < 1 ? 17 : 11); moon2.rotation.y = S.t * .05;
@@ -203,10 +218,16 @@ const World = (() => {
       resize() { size(canvas.clientWidth || 1, canvas.clientHeight || 1); shift(); }, offset(x, y) { S.dx = x; S.dy = y; shift(); },
       frame(dt, blind) { tick(dt); if (!blind) ren.render(sc, cam); },
       react(k) { S.wave = 2.2; if (k !== 'wave' && S.mode !== 'lie') S.jump = .9; if (k === 'gift' && !calm) burst(18); },
-      travelling: () => !S.on,
+      travelling: () => !S.on, G,
+      walk(on) { if (on === G.on) return; G.on = on; gst.visible = on; G.to = null; G.dir = [0, 0]; if (on) { const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), x = V().crossVectors(S.u, c).normalize(); G.u.copy(S.u).applyAxisAngle(x, .15).applyAxisAngle(S.u, .5).normalize(); clear(G.u); G.f.copy(S.u).sub(G.u); G.f.addScaledVector(G.u, -G.f.dot(G.u)).normalize(); G.dir = [0, 0]; } },
+      // walk to the place on the ground that was tapped
+      goTo(x, y) { const r = new T.Raycaster(); r.setFromCamera({ x: x / canvas.clientWidth * 2 - 1, y: 1 - y / canvas.clientHeight * 2 }, cam); const p = r.ray.intersectSphere(new T.Sphere(V(), R), V()); if (!p) return false; G.to = clear(p.normalize()); G.best = 9; G.stuck = 0; return true; },
+      // the closest thing the visitor can look at
+      near() { if (!G.on) return null; let best = null, bd = 5.5; const see = (id, c, a, extra) => { const e = ang(G.u, c) / D2R - a - (extra || 0); if (e < bd) { bd = e; best = id; } }; see('bobby', S.u, 2.5, 1.5); SPOT.forEach(s => see(...s)); for (const id in OPT) if (!/trees|forest|lamps|buoys|moon2|roof/.test(id) && OPT[id][0].visible) see(id, SITE[id][0], id === 'gate' ? 5 : SITE[id][2]); return best; },
+      bobbySeen: () => !G.on || ang(G.u, S.u) < .62,
       headXY() { const p = S.u.clone().multiplyScalar(R + (S.mode === 'bike' ? 2.4 : S.mode === 'lie' || S.mode === 'swim' ? 1.1 : 2.1)).project(cam); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight, p.z < 1]; },
       hit(x, y) { const r = new T.Raycaster(); r.setFromCamera({ x: x / canvas.clientWidth * 2 - 1, y: 1 - y / canvas.clientHeight * 2 }, cam); return r.intersectObject(b.g, true).length > 0; },
-      snap(w, h) { const pr = ren.getPixelRatio(), oc = S.cp, ot = S.tg, z = S.zoom, ozt = S.tz; ren.setPixelRatio(1); cam.clearViewOffset(); size(w, h); S.zoom = S.tz = Math.min(S.tz, 1) * .82; S.cp = S.tg = null; tick(.0001, true); ren.render(sc, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, 0); S.cp = oc; S.tg = ot; S.zoom = z; S.tz = ozt; ren.setPixelRatio(pr); this.resize(); return c; }
+      snap(w, h) { const go = G.on; G.on = false; gst.visible = false; const pr = ren.getPixelRatio(), oc = S.cp, ot = S.tg, z = S.zoom, ozt = S.tz; ren.setPixelRatio(1); cam.clearViewOffset(); size(w, h); S.zoom = S.tz = Math.min(S.tz, 1) * .82; S.cp = S.tg = null; tick(.0001, true); ren.render(sc, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, 0); G.on = gst.visible = go; S.cp = oc; S.tg = ot; S.zoom = z; S.tz = ozt; ren.setPixelRatio(pr); this.resize(); return c; }
     };
   }
   return { create };
