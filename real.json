@@ -295,6 +295,120 @@
    "source": "https://triathlon.org/news/europe-triathlon-announces-2027-championship-calendar",
    "checked": "2026-12-29",
    "from": "2027-01-06"
+  },
+  {
+   "id": "ruth-astle",
+   "type": "athlete",
+   "name": "Ruth Astle",
+   "fact": "She started as an age-grouper with a job in a bank, and later won three IRONMAN races as a pro.",
+   "sport": "triathlon",
+   "distance": "full",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "What was your very first triathlon like?",
+    "When did you know that you wanted to turn pro?",
+    "What did you learn as an age-grouper that you still use?"
+   ],
+   "source": "https://www.tri247.com/triathlon-news/elite/ironman-champion-quits-banking-world-full-time-professional",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
+  },
+  {
+   "id": "tom-oosterdijk",
+   "type": "athlete",
+   "name": "Tom Oosterdijk",
+   "fact": "He raced as an age-grouper, and got his professional licence in 2021.",
+   "sport": "triathlon",
+   "distance": "full",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "What changed the day you got your pro licence?",
+    "What was the hardest thing to learn as a new pro?",
+    "What do you miss from racing as an age-grouper?"
+   ],
+   "source": "https://www.tri247.com/triathlon-news/elite/ironman-kona-tom-oosterdijk-age-grouper-to-pro",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
+  },
+  {
+   "id": "chrissie-wellington",
+   "type": "athlete",
+   "name": "Chrissie Wellington",
+   "fact": "She won her age group at the worlds in 2006, turned pro, and won the IRONMAN World Championship four times.",
+   "sport": "triathlon",
+   "distance": "full",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "How did it feel to stand on your first start line as a pro?",
+    "Which race do you think about most often?",
+    "What would you tell yourself on day 1?"
+   ],
+   "source": "https://www.220triathlon.com/news/athletes/who-is-chrissie-wellington",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
+  },
+  {
+   "id": "alex-yee",
+   "type": "athlete",
+   "name": "Alex Yee",
+   "fact": "He won Olympic gold in Paris in 2024 by closing a large gap in the last 300 metres.",
+   "sport": "triathlon",
+   "distance": "olympic",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "What do you think about in the last 300 metres?",
+    "Which of the three sports took you the longest to learn?",
+    "What did your first race teach you?"
+   ],
+   "source": "https://triathlon.org/athletes/profile/96742/alex-yee",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
+  },
+  {
+   "id": "kristian-blummenfelt",
+   "type": "athlete",
+   "name": "Kristian Blummenfelt",
+   "fact": "In 2021 he won the Olympics and became world champion in the same year.",
+   "sport": "triathlon",
+   "distance": "olympic",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "How do you go from the Olympic distance to a full one?",
+    "What was your first race like?",
+    "What do you still want to get better at?"
+   ],
+   "source": "https://triathlon.org/athletes/profile/41322",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
+  },
+  {
+   "id": "kat-matthews",
+   "type": "athlete",
+   "name": "Kat Matthews",
+   "fact": "She won IRONMAN New Zealand in March 2026 and beat the course record by more than ten minutes.",
+   "sport": "triathlon",
+   "distance": "full",
+   "tags": [
+    "triathlon"
+   ],
+   "questions": [
+    "What does a good race feel like halfway through?",
+    "How did you get into triathlon?",
+    "What part of training makes you smile?"
+   ],
+   "source": "https://www.tri247.com/triathlon-news/elite/ironman-new-zealand-2026-results-report-pro-women",
+   "checked": "2026-12-29",
+   "from": "2027-01-08"
   }
  ]
 }
