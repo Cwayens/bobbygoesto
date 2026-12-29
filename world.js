@@ -119,7 +119,7 @@ const World = (() => {
     const rp = a => { for (let i = 0; i < 80; i++) { const z = rnd() * 2 - 1, t = rnd() * 6.283, u = V(Math.sqrt(1 - z * z) * Math.cos(t), z, Math.sqrt(1 - z * z) * Math.sin(t)); if (free(u, a) && taken.every(p => ang(p, u) > a + .05)) { taken.push(u); return u; } } };
     for (let i = 0; i < 9; i++) { const a = .05 + rnd() * .09, u = rp(a * 1.3); if (u) crater(u, a); }
     const crowns = [C.sage, C.pink, C.coral, C.teal, C.sage];
-    let nt = 0; for (let i = 0; i < 56; i++) { const u = rp(.025); if (!u) continue; const s = .6 + rnd() * .8, k = crowns[i % 5], t = rnd() < .5 ? grp(cyl(.06, .09, .7, C.wood, [0, .35, 0], 8), sph(.42, k, [0, .95, 0], [1, 1.15, 1]), sph(.25, k, [.28, .7, .1])) : grp(cyl(.05, .08, .4, C.wood, [0, .2, 0], 8), cyl(0, .42, .7, k, [0, .7, 0], 18), cyl(0, .32, .6, k, [0, 1.1, 0], 18)); if (ang(u, P.mail) < .3) continue; t.scale.setScalar(s); const w = grp(t); put(w, u); if (nt >= 9) opt(nt < 25 ? 'trees' : 'forest', w); nt++; }
+    let nt = 0; for (let i = 0; i < 56; i++) { const u = rp(.025); if (!u) continue; const s = .6 + rnd() * .8, k = crowns[i % 5], t = rnd() < .5 ? grp(cyl(.06, .09, .7, C.wood, [0, .35, 0], 8), sph(.42, k, [0, .95, 0], [1, 1.15, 1]), sph(.25, k, [.28, .7, .1])) : grp(cyl(.05, .08, .4, C.wood, [0, .2, 0], 8), cyl(0, .42, .7, k, [0, .7, 0], 18), cyl(0, .32, .6, k, [0, 1.1, 0], 18)); if (ang(u, P.mail) < .75 && k === C.coral) continue; t.scale.setScalar(s); const w = grp(t); put(w, u); if (nt >= 9) opt(nt < 25 ? 'trees' : 'forest', w); nt++; }
     for (let i = 0; i < 26; i++) { const u = rp(.02); if (u) { const s = mesh(new T.IcosahedronGeometry(.12 + rnd() * .22, 1), C.moonD); s.scale.y = .7; put(s, u, null, .05); } }
     const bulb = mat(0xfff0c4, { emissive: 0xffc861, emissiveIntensity: .3 }); glow.push(bulb);
     for (let i = 0; i < 14; i++) opt('lamps', put(grp(cyl(.03, .04, 1.1, C.navy, [0, .55, 0], 8), sph(.12, bulb, [0, 1.15, 0])), ll(ROAD + (i % 2 ? 7.6 : -7.6), i * 25.7 + 8)));
@@ -183,7 +183,7 @@ const World = (() => {
     const post0 = ll(74, 262); let PK = ''; const pst = grp(); put(pst, post0, P.top); MG.add(pst); pst.visible = false;
     function memories(l) { const k = l.map(t => t.id).join(); if (k === PK) return; PK = k; while (pst.children.length) pst.remove(pst.children[0]); pst.visible = l.length > 0; const v = l.slice(-6); pst.add(cyl(.05, .06, 1 + v.length * .3, C.wood, [0, (1 + v.length * .3) / 2, 0], 10)); v.forEach((t, i) => { const c = [['#f0684d', '#14204a'], ['#2f9fa8', '#14204a'], ['#e5ab45', '#14204a'], ['#eda3a0', '#14204a']][i % 4], g = grp(box(1.1, .24, .05, parseInt(c[0].slice(1), 16), [.35, 0, 0])); [1, -1].forEach(s => { const m = sign((t.town || 'Earth').toUpperCase(), 1.04, .2, c[0], c[1]); m.position.set(.35, 0, s * .028); if (s < 0) m.rotation.y = Math.PI; g.add(m); }); g.position.y = .95 + i * .3; g.rotation.y = (i % 2 ? 2.7 : 0) + i * .22 - .3; pst.add(g); }); }
     const b = makeBobby(); sc.add(b.g);
-    const S = { u: P.bed.clone(), f: V(0, 1, 0), act: 'sleep', place: null, mode: 'stand', yaw: 0, pitch: .42, zoom: 1, tz: 1, jump: 0, wave: 0, low: .95, spin: 0, sp: 0, cd: V(0, 0, 1), dx: 0, hour: 12, wx: 'clear', t: 0, look: null };
+    const S = { u: P.bed.clone(), f: V(0, 1, 0), act: 'sleep', place: null, mode: 'stand', yaw: 0, pitch: .42, zoom: 1, tz: 1, jump: 0, wave: 0, no: 0, low: .95, spin: 0, sp: 0, cd: V(0, 0, 1), dx: 0, hour: 12, wx: 'clear', t: 0, look: null };
     const roadU = lo => ll(ROAD, lo), trq = basis(TRACK, V(.3, .2, 1)), onTr = t => V(Math.sin(TA) * Math.sin(t), Math.cos(TA), Math.sin(TA) * Math.cos(t)).applyQuaternion(trq);
     const inv = (q, u) => { const w = u.clone().applyQuaternion(q.clone().invert()); return Math.atan2(w.x, w.z); };
     const SWIM = { loop: t => onLake(t, LA * .62), near: u => inv(lq, u), sp: .55, mode: 'swim' }, BIKE = { loop: t => ll(ROAD, t / D2R), near: u => Math.atan2(u.x, u.z), sp: 2.7, mode: 'bike' }, RUN = { loop: onTr, near: u => inv(trq, u), sp: 1.5, mode: 'run' };
@@ -251,6 +251,7 @@ const World = (() => {
       if (m === 'gaze') { hr = -.5; hy = Math.sin(t * .3) * .2; }
       if (m === 'party') { aL = [0, 0, 2.5 + Math.sin(t * 7) * .3]; aR = [0, 0, -2.5 + Math.sin(t * 7) * .3]; by += Math.abs(Math.sin(t * 5)) * .25; if (!calm && Math.random() < dt * 12) burst(1); }
       if (S.wave > 0) { S.wave -= dt; if (aL && m !== 'lie') aR = [0, 0, -2.5 + Math.sin(t * 14) * .35]; }
+      if (S.no > 0) { S.no -= dt; if (aL && m !== 'lie') { aR = [-1.55, 0, -.1]; hy += Math.sin(t * 9) * .4 * Math.min(1, S.no); } }
       if (S.jump > 0) { S.jump = Math.max(0, S.jump - dt); by += Math.sin((1 - S.jump / .9) * Math.PI) * 1.1; }
       if (aL) { g(b.aL, ...aL); g(b.aR, ...aR); } g(b.lL, ...lL); g(b.lR, ...lR); { // he looks towards whoever is watching, when his hands are not busy
         const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), a = Math.atan2(V().crossVectors(S.f, c).dot(S.u), S.f.dot(c)), w = E.on || G.on ? 0 : { bike: .3, run: .45, jog: .5, walk: .5, eat: .7, stand: .8, depart: .8, party: .9, write: .6, fix: .5, gaze: .25 }[m] || 0; hy = hy * (1 - w) + Math.max(-1.05, Math.min(1.05, a)) * w; }
@@ -295,7 +296,7 @@ const World = (() => {
       frame(dt, blind) { tick(dt); if (blind) return; ren.render(sc, cam); if (!this.auto) return;
         // sharp on good screens; a phone that can't keep up gets a slightly softer picture instead of a jerky one
         const n = performance.now(), d = n - (Q.at || n); Q.at = n; if (d > 0 && d < 250) { Q.sum += d; if (++Q.n === 60) { const v = Q.sum / 60; Q.n = Q.sum = 0; if (v > 27 && Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .8); ren.setPixelRatio(Q.pr); this.resize(); } } } },
-      react(k) { S.wave = 2.2; if (k !== 'wave' && S.mode !== 'lie') S.jump = .9; if (k === 'gift' && !calm) burst(18); },
+      react(k) { if (k === 'no') { S.no = 2.6; S.wave = S.jump = 0; return; } S.no = 0; S.wave = 2.2; if (k !== 'wave' && S.mode !== 'lie') S.jump = .9; if (k === 'gift' && !calm) burst(18); },
       eyes, lookBy, E,
       info: () => ren.info.render,
       travelling: () => !S.on, G,

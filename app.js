@@ -29,6 +29,7 @@
     rswim: ['Long and calm. Long and calm.', 'Easy start. Easy ... okay, not easy.'], rbike: ['A bite now. A sip now.', 'Hold back, Bobby. Hold back.'], rrun: ['Come on, legs.', 'I can see the finish!', 'Never again. When is the next one?'], party: ['I did it!', 'Where is the cake?', 'Did you see that?!'], build: ['Measure twice. Then measure again, because I forgot.', 'Which way is up on this one?', 'It looked bigger in the drawing.', 'One more screw. I hope.'], use: ['I made this. Me.', 'Not bad for an astronaut with one hammer.'], travel: ['So this is home now.', 'A day here is only five Earth hours. I need to pack faster.', 'One small step. Then I dropped my suitcase.', 'I am going to turn pro. I just decided. First I need to find my goggles.', 'Does anyone know how to swim? Asking for me.']
   };
   const CTH = { cstars: ['There it is. My house.', 'I left a light on.', 'Hello, moon. It is me.'], cexplore: ['What is that smell? Oh. Flowers.', 'A bench! Somebody made this too.', 'Good morning! Good morning! Good morning!'], cmail: ['Somebody has lost an umbrella.', 'Nothing about me. Yet.'], ctravel: ['Did I pack the toothbrush?', 'Goodbye, trees.', 'Next stop, the moon.'], mtravel: ['Did I pack the shoes?', 'Bye, broccoli.', 'Next stop, Earth.'], czen: ['In through the nose. Achoo. Pollen.', 'So many birds.'], cbike: ['Helmet on. Always.', 'Red light. Well done, red light.', 'This road has a hill in it.'], crun: ['Hello, dog.', 'Everything is heavier here. Even my left foot.', 'Trees! Trees everywhere.'], cfix: ['One wheel in front, one at the back.', 'Where did that screw come from?'], cshoes: ['Two shoes. Good. That is the right number.'], cdiary: ['There is a leaf on page four.'] };
+  const FULL = ['Stop! Three is my limit. I am full.', 'Stop, stop. You are very kind, and I am very full.', 'No more, thank you! There is no room left in this suit.', 'Stop! Ask me again tomorrow. I will be ready.', 'I am holding up my hand. That means stop. It also means thank you.'], FULL_Z = ['Zzz ... stop ... full ... zzz.', 'Zzz ... no more bananas ... zzz.']; let fullAt = -1;
   const LINES = { hep: ['Thanks! I can actually feel that.', 'Did you hear that? Someone is cheering!', 'I sped up. A little.'], gift: ['For me? The whole thing?', 'Carbs! You get me.', 'I am saving this one. Done, I ate it.'] };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const ACTS = [['hep', 'Cheer'], ['gift', 'Give a banana']];
@@ -86,6 +87,11 @@
   }
   function doAct(k) {
     const s = now(), asleep = act() === 'sleep' || act() === 'nap';
+      if (k === 'gift') { // three bananas a day from the same person, then he has had enough
+        if (!me.fed || me.fed[0] !== s.n) me.fed = [s.n, 0];
+        if (me.fed[1] >= 3) { if (world && !asleep) world.react('no'); const L = asleep ? FULL_Z : FULL; fullAt = (fullAt + 1) % L.length; return say(L[fullAt], 6, 2); }
+        me.fed[1]++;
+      }
       me.gifts[k] = (me.gifts[k] || 0) + 1; save(); const n = me.gifts[k];
       if (asleep) return say(k === 'gift' ? 'Zzz ... leave it on the table ... zzz.' : 'Zzz ... thanks ... zzz.');
       if (world) world.react(k); return say(k === 'gift' && n > 1 && n % 3 === 0 ? `That is banana number ${n} from you. I counted.` : pick(LINES[k]));
