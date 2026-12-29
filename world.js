@@ -1,6 +1,6 @@
 const World = (() => {
   const R = 10, T = THREE, V = (x, y, z) => new T.Vector3(x, y, z);
-  const C = { moon: 0xefe3c8, moonD: 0xd9c8a4, navy: 0x14204a, gold: 0xe5ab45, white: 0xfbf6ea, coral: 0xf0684d, teal: 0x2f9fa8, water: 0x35b5bd, road: 0x4a4a6a, pink: 0xeda3a0, sage: 0x7fae8b, wood: 0x9b6a4a };
+  const C = { moon: 0xe4d0a6, moonD: 0xcbb489, navy: 0x14204a, gold: 0xe5ab45, white: 0xfbf6ea, coral: 0xf0684d, teal: 0x2f9fa8, water: 0x35b5bd, road: 0x4a4a6a, pink: 0xeda3a0, sage: 0x7fae8b, wood: 0x9b6a4a };
   const lin = c => new T.Color(c).convertSRGBToLinear();
   const M = {}, mat = (c, o) => { if (!o && M[c]) return M[c]; const p = { roughness: .85, ...o, color: lin(c) }; if (p.emissive) p.emissive = lin(p.emissive); const m = new T.MeshStandardMaterial(p); if (!o) M[c] = m; return m; };
   const mesh = (g, m, p, s) => { const o = new T.Mesh(g, typeof m === 'number' ? mat(m) : m); if (p) o.position.set(...p); if (s) typeof s === 'number' ? o.scale.setScalar(s) : o.scale.set(...s); o.castShadow = o.receiveShadow = true; return o; };
@@ -33,28 +33,51 @@ const World = (() => {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setIndex(ix); const o = mesh(g, m); o.material = o.material.clone(); o.castShadow = false; return o;
   }
   const SHOE = new T.MeshStandardMaterial({ roughness: .6 }), FRAME = new T.MeshStandardMaterial({ roughness: .35, metalness: .15 });
+  // Figures: own materials that keep a little light of their own, a thin dark edge, and a face drawn on the surface of the head
+  const FIG = [], fig = (c, o) => { const m = new T.MeshStandardMaterial({ roughness: .75, ...o, color: lin(c), emissive: lin(c), emissiveIntensity: .1 }); FIG.push(m); return m; };
+  const edgeM = w => { const m = new T.MeshBasicMaterial({ color: lin(0x18214a), side: T.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w.toFixed(4)};`); }; m.customProgramCacheKey = () => 'edge' + w; return m; };
+  const outline = (g, w = .02) => { const m = edgeM(w), l = []; g.traverse(o => { if (o.isMesh && !o.userData.flat && !o.material.transparent && o.geometry.type !== 'PlaneGeometry') l.push(o); }); l.forEach(o => { const e = new T.Mesh(o.geometry, m); e.userData.flat = true; o.add(e); }); return g; };
+  // r = head radius. Eyes and mouth in one colour, on the front (+z). set(mood, blink): calm, joy, sleep, hard, tired
+  function makeFace(r, col, o = {}) {
+    const m = new T.MeshBasicMaterial({ color: lin(col) }), g = grp(), ex = r * (o.ex || .36), ey = r * (o.ey || .1), at = (x, y, up = 0) => V(x, y, Math.sqrt(Math.max(0, r * r - x * x - y * y)) + up), k = r / .43;
+    const flat = x => { x.material = m; x.castShadow = x.receiveShadow = false; x.userData.flat = true; return x; };
+    const arc = (cx, cy, w, h, t) => flat(mesh(new T.TubeGeometry(new T.CatmullRomCurve3([-1, -.6, 0, .6, 1].map(q => at(cx + q * w, cy + h * (1 - q * q), .004))), 18, t, 8), m));
+    const eyes = [-1, 1].map(s => { const e = flat(sph(.062 * k, m)); e.position.copy(at(s * ex, ey)); e.quaternion.setFromUnitVectors(V(0, 0, 1), e.position.clone().normalize()); e.scale.set(.82, 1.35, .3); return e; });
+    const up = grp(...[-1, 1].map(s => arc(s * ex, ey - .02 * k, .07 * k, .065 * k, .016 * k))), down = grp(...[-1, 1].map(s => arc(s * ex, ey + .02 * k, .07 * k, -.045 * k, .014 * k)));
+    const my = r * (o.my || -.3), smile = arc(0, my, .1 * k, -.055 * k, .015 * k), line = arc(0, my - .02 * k, .06 * k, -.012 * k, .014 * k), oh = flat(sph(.036 * k, m)); oh.position.copy(at(0, my - .02 * k)); oh.scale.set(1.1, .9, .3);
+    const big = flat(mesh(new T.ShapeGeometry((() => { const s = new T.Shape(); s.moveTo(-.11 * k, 0); s.quadraticCurveTo(0, -.03 * k, .11 * k, 0); s.quadraticCurveTo(.08 * k, -.13 * k, 0, -.13 * k); s.quadraticCurveTo(-.08 * k, -.13 * k, -.11 * k, 0); return s; })(), 10), m)); { const p = big.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const v = at(p.getX(i), p.getY(i) + my + .035 * k, .008); p.setXYZ(i, v.x, v.y, v.z); } }
+    g.add(...eyes, up, down, smile, line, oh, big);
+    return { g, set(mood, blink) { const open = mood !== 'joy' && mood !== 'sleep' && !blink; eyes.forEach(e => { e.visible = open; e.scale.y = mood === 'hard' ? .85 : mood === 'tired' ? .6 : 1.35; }); up.visible = mood === 'joy'; down.visible = mood === 'sleep' || blink && mood !== 'joy'; big.visible = mood === 'joy'; smile.visible = mood === 'calm'; line.visible = mood === 'tired' || mood === 'sleep'; oh.visible = mood === 'hard'; } };
+  }
+  // a smooth oval window on the front of a round helmet, with a rim that follows its edge
+  function visor(r, a, b, cy, glass, rimM) {
+    const N = 64, K = 10, p = [], ix = [], at = (t, q) => { const x = Math.cos(t) * a * q, y = cy + Math.sin(t) * b * q; return V(x, y, Math.sqrt(Math.max(0, r * r - x * x - y * y))); };
+    for (let j = 0; j <= K; j++) for (let i = 0; i <= N; i++) { const v = at(i / N * Math.PI * 2, j / K); p.push(v.x, v.y, v.z); if (j < K && i < N) { const s = j * (N + 1) + i; ix.push(s, s + N + 1, s + 1, s + 1, s + N + 1, s + N + 2); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map(x => x / r), 3)); g.setIndex(ix); const w = mesh(g, glass); w.castShadow = false; w.userData.flat = true;
+    return grp(w, mesh(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => at(i / 40 * Math.PI * 2, 1)), true), 80, .028, 8, true), rimM));
+  }
   function makeBobby() {
-    const g = grp(), body = grp(), suit = C.white, gold = mat(C.gold, { metalness: .35, roughness: .4 });
-    const head = grp(sph(.43, suit), sph(.36, mat(0x101a3c, { roughness: .12, metalness: .3 }), [0, .01, .13], [1, .86, .92]), sph(.055, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: .6 }), [.14, .14, .44], [1, 1.5, .4]));
-    const rim = tor(.335, .035, gold, [0, .01, .2]); rim.scale.y = .88; head.add(rim); [-1, 1].forEach(s => head.add(cyl(.1, .1, .08, gold, [s * .43, 0, 0]).rotateZ(Math.PI / 2)));
-    const ant = grp(cyl(.012, .012, .22, C.navy, [0, .5, 0], 8), sph(.045, C.coral, [0, .63, 0])); head.add(ant); head.position.y = .82;
-    const tor0 = sph(.3, suit, [0, .33, 0], [1, 1.1, .82]), pack = box(.4, .44, .2, C.navy, [0, .4, -.28]);
+    const g = grp(), body = grp(), suit = fig(0xffffff), gold = fig(C.gold, { roughness: .45 }), navy = fig(C.navy);
+    const face = makeFace(.442, 0xfff3d2, { ey: .12, my: -.24 }), head = grp(mesh(new T.SphereGeometry(.43, 48, 36), suit), visor(.437, .345, .285, .01, mat(0x101a3c, { roughness: .16, metalness: .2 }), gold), face.g);
+    [-1, 1].forEach(s => head.add(cyl(.1, .1, .08, gold, [s * .43, 0, 0]).rotateZ(Math.PI / 2)));
+    const ant = grp(cyl(.012, .012, .22, C.navy, [0, .5, 0], 8), sph(.045, C.coral, [0, .63, 0])); head.add(ant); head.position.y = .9; head.scale.setScalar(1.24);
+    const tor0 = sph(.3, suit, [0, .33, 0], [1, 1.1, .82]), pack = box(.4, .44, .2, navy, [0, .4, -.28]);
     const bib = box(.3, .2, .03, C.gold, [0, .38, .245]); const no = sign('1', .28, .18, '#e5ab45', '#14204a'); no.position.set(0, .38, .262); bib.castShadow = false;
     const limb = (x, y, len, r, end, ex) => { const l = grp(cyl(r, r * .92, len, suit, [0, -len / 2, 0], 14), sph(r * 1.02, suit), ex ? sph(r * 1.25, end, [0, -len, .05], [1, .8, 1.5]) : sph(r * 1.12, end, [0, -len, 0])); l.position.set(x, y, 0); return l; };
     const aL = limb(.29, .52, .34, .095, C.gold), aR = limb(-.29, .52, .34, .095, C.gold), lL = limb(.14, .1, .34, .115, SHOE, 1), lR = limb(-.14, .1, .34, .115, SHOE, 1);
-    body.add(head, tor0, pack, bib, no, aL, aR, lL, lR); body.position.y = .46; g.add(body);
+    body.add(head, tor0, pack, bib, no, aL, aR, lL, lR); body.position.y = .46; g.add(body); outline(body, .017);
     const bike = grp(), w = z => { const k = grp(tor(.36, .035, C.navy)); for (let i = 0; i < 3; i++) { const s = cyl(.012, .012, .7, C.white, null, 6); s.rotation.z = i * Math.PI / 3; k.add(s); } k.add(mesh(new T.CircleGeometry(.3, 28), mat(C.gold, { side: T.DoubleSide, transparent: true, opacity: .55 }))); k.rotation.y = Math.PI / 2; const h = grp(k); h.position.set(0, .39, z); h.userData.k = k; return h; };
     const wf = w(.62), wb = w(-.55), rod = (a, b, r = .035) => { const A = V(...a), B = V(...b), o = cyl(r, r, A.distanceTo(B), FRAME, null, 10); o.position.copy(A).lerp(B, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), B.sub(A).normalize()); return o; };
     bike.add(wf, wb, rod([0, .39, -.55], [0, .8, -.2]), rod([0, .39, -.55], [0, .36, 0]), rod([0, .36, 0], [0, .85, -.22]), rod([0, .36, 0], [0, .85, .42]), rod([0, .8, -.2], [0, .88, .42]), rod([0, .39, .62], [0, .95, .4]), box(.13, .06, .3, C.navy, [0, .9, -.25]), box(.42, .05, .06, C.navy, [0, .97, .42]), box(.1, .05, .36, C.navy, [0, 1, .56])); g.add(bike); bike.visible = false;
     const buoy = grp(sph(.17, C.coral, [0, .28, -.75], [1, .8, 1.5])); g.add(buoy); buoy.visible = false;
     const bag = grp(box(.2, .4, .5, C.coral, [.52, .22, .1]), box(.21, .06, .5, C.gold, [.52, .3, .1]), tor(.08, .02, C.navy, [.52, .45, .1])); bag.children[2].rotation.y = Math.PI / 2; g.add(bag); bag.visible = false;
     const medal = grp(cyl(.1, .1, .03, gold, [0, .2, .3])); medal.children[0].rotation.x = Math.PI / 2; body.add(medal); medal.visible = false;
-    return { g, body, head, aL, aR, lL, lR, bike, wf, wb, buoy, medal, ant, bag };
+    return { g, body, head, face, aL, aR, lL, lR, bike, wf, wb, buoy, medal, ant, bag };
   }
   function create(canvas, calm) {
-    const ren = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false }); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    const ren = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; const Q = { pr: Math.min(2.5, devicePixelRatio || 1), n: 0, sum: 0, at: 0 }; ren.setPixelRatio(Q.pr);
     const sc = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 400), glow = [];
-    const hemi = new T.HemisphereLight(0xffffff, 0xcab48a, .6), sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sc.add(hemi, sun, sun.target);
+    const hemi = new T.HemisphereLight(0xffffff, 0xcab48a, .6), sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 1, far: 60 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sc.add(hemi, sun, sun.target);
     const put = (o, u, face, h = 0) => { o.position.copy(u).multiplyScalar(R + h); o.quaternion.copy(basis(u, (face || V(0, -1, 0)).clone().sub(face ? u : V()))); sc.add(o); return o; };
     const pg = new T.IcosahedronGeometry(R, 40), pos = pg.attributes.position, col = [], c1 = lin(C.moon), c2 = lin(C.moonD), tmp = new T.Color(), v = V();
     for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).normalize(); const n = Math.sin(v.x * 5 + 1.3) * Math.sin(v.y * 6.1 + .4) * Math.sin(v.z * 5.3 + 2) + .35 * Math.sin(v.x * 13 + v.y * 9); tmp.copy(c1).lerp(c2, Math.max(0, Math.min(1, n * .8 + .15))); col.push(tmp.r, tmp.g, tmp.b); }
@@ -160,7 +183,7 @@ const World = (() => {
     const post0 = ll(74, 262); let PK = ''; const pst = grp(); put(pst, post0, P.top); MG.add(pst); pst.visible = false;
     function memories(l) { const k = l.map(t => t.id).join(); if (k === PK) return; PK = k; while (pst.children.length) pst.remove(pst.children[0]); pst.visible = l.length > 0; const v = l.slice(-6); pst.add(cyl(.05, .06, 1 + v.length * .3, C.wood, [0, (1 + v.length * .3) / 2, 0], 10)); v.forEach((t, i) => { const c = [['#f0684d', '#14204a'], ['#2f9fa8', '#14204a'], ['#e5ab45', '#14204a'], ['#eda3a0', '#14204a']][i % 4], g = grp(box(1.1, .24, .05, parseInt(c[0].slice(1), 16), [.35, 0, 0])); [1, -1].forEach(s => { const m = sign((t.town || 'Earth').toUpperCase(), 1.04, .2, c[0], c[1]); m.position.set(.35, 0, s * .028); if (s < 0) m.rotation.y = Math.PI; g.add(m); }); g.position.y = .95 + i * .3; g.rotation.y = (i % 2 ? 2.7 : 0) + i * .22 - .3; pst.add(g); }); }
     const b = makeBobby(); sc.add(b.g);
-    const S = { u: P.bed.clone(), f: V(0, 1, 0), act: 'sleep', place: null, mode: 'stand', yaw: 0, pitch: .42, zoom: 1, tz: 1, jump: 0, wave: 0, spin: 0, sp: 0, cd: V(0, 0, 1), dx: 0, hour: 12, wx: 'clear', t: 0, look: null };
+    const S = { u: P.bed.clone(), f: V(0, 1, 0), act: 'sleep', place: null, mode: 'stand', yaw: 0, pitch: .42, zoom: 1, tz: 1, jump: 0, wave: 0, low: .95, spin: 0, sp: 0, cd: V(0, 0, 1), dx: 0, hour: 12, wx: 'clear', t: 0, look: null };
     const roadU = lo => ll(ROAD, lo), trq = basis(TRACK, V(.3, .2, 1)), onTr = t => V(Math.sin(TA) * Math.sin(t), Math.cos(TA), Math.sin(TA) * Math.cos(t)).applyQuaternion(trq);
     const inv = (q, u) => { const w = u.clone().applyQuaternion(q.clone().invert()); return Math.atan2(w.x, w.z); };
     const SWIM = { loop: t => onLake(t, LA * .62), near: u => inv(lq, u), sp: .55, mode: 'swim' }, BIKE = { loop: t => ll(ROAD, t / D2R), near: u => Math.atan2(u.x, u.z), sp: 2.7, mode: 'bike' }, RUN = { loop: onTr, near: u => inv(trq, u), sp: 1.5, mode: 'run' };
@@ -180,9 +203,10 @@ const World = (() => {
     const G = { on: false, u: V(0, 1, 0), f: V(0, 0, 1), to: null, dir: [0, 0], moving: false, w: 0, stuck: 0 };
     const gL = grp(cyl(.075, .085, .3, C.navy, [0, -.15, 0], 12), sph(.1, C.coral, [0, -.3, .04], [1, .6, 1.4])), gR = gL.clone(), gA = grp(cyl(.06, .055, .32, C.gold, [0, -.16, 0], 12), sph(.075, 0xc98d66, [0, -.34, 0])), gB = gA.clone();
     gL.position.set(-.11, .33, 0); gR.position.set(.11, .33, 0); gA.position.set(-.25, .72, 0); gB.position.set(.25, .72, 0); gA.rotation.z = -.2; gB.rotation.z = .2;
-    const gst = grp(cyl(.19, .23, .48, C.gold, [0, .54, 0], 20), sph(.23, 0xc98d66, [0, .98, 0]), sph(.245, C.teal, [0, 1.04, -.02], [1, .85, 1]), cyl(.17, .17, .03, C.teal, [0, 1.02, .17], 20), box(.26, .32, .14, C.coral, [0, .58, -.24]), sph(.03, C.navy, [-.08, .96, .215]), sph(.03, C.navy, [.08, .96, .215]), gL, gR, gA, gB); gst.visible = false; sc.add(gst);
+    const gFace = makeFace(.338, 0x18214a, { ex: .34, ey: -.02, my: -.36 }), teal = fig(C.teal), gCap = mesh(new T.SphereGeometry(.355, 40, 20, 0, Math.PI * 2, 0, 1.25), teal), gBrim = cyl(.25, .25, .035, teal, [0, .1, .24], 28), gHead = grp(mesh(new T.SphereGeometry(.33, 40, 30), fig(0xd29a72)), gCap, gBrim, gFace.g); gCap.rotation.x = -.18; gBrim.rotation.x = .12; gHead.position.y = 1.07; gHead.scale.setScalar(1.06);
+    const gst = grp(cyl(.19, .23, .48, fig(C.gold), [0, .54, 0], 24), box(.26, .32, .14, C.coral, [0, .58, -.24]), gHead, gL, gR, gA, gB); outline(gst, .015); gFace.set('calm'); gst.visible = false; sc.add(gst);
     const solids = () => [[LAKE, LA * 1.2], ...SOL], clear = u => { for (let i = 0; i < 3; i++) for (const [c, a] of solids()) { const e = ang(u, c); if (e < a) { const x = V().crossVectors(c, u); if (x.lengthSq() < 1e-8) x.set(1, 0, 0); u.copy(c).applyAxisAngle(x.normalize(), a * 1.03).normalize(); } } return u; };
-    const keepOff = n => { if (!b.g.visible || ang(n, S.u) >= .13) return; const x = V().crossVectors(S.u, n); if (x.lengthSq() < 1e-8) x.set(S.u.y, -S.u.x, 0); n.copy(S.u).applyAxisAngle(x.normalize(), .13); };
+    const keepOff = n => { if (!b.g.visible || ang(n, S.u) >= .2) return; const x = V().crossVectors(S.u, n); if (x.lengthSq() < 1e-8) x.set(S.u.y, -S.u.x, 0); n.copy(S.u).applyAxisAngle(x.normalize(), .2); };
     function guest(dt) {
       if (!G.on) return; const [x, y] = G.dir; let mv = false;
       if (x || y) { G.to = null; if (E.on && x) { E.f.applyAxisAngle(G.u, -x * 1.5 * dt); if (!y) { G.f.copy(flat(E.f.clone(), G.u, G.f)); } } const c = E.on ? E.f.clone().multiplyScalar(-1) : S.cd.clone().applyAxisAngle(G.u, S.yaw), fw = c.multiplyScalar(-1).addScaledVector(G.u, -c.dot(G.u)).normalize(), rt = V().crossVectors(fw, G.u), d = fw.multiplyScalar(y).addScaledVector(rt, E.on ? 0 : x).normalize(), n = G.u.clone().addScaledVector(d, (E.on ? 1.9 : 2.7) * dt / R).normalize(); clear(n); if (E.on) keepOff(n); if (!E.on || y) face(d, dt, G); G.u.copy(n); if (x && !E.on) S.cd.lerp(G.f.clone().multiplyScalar(-1).applyAxisAngle(G.u, -S.yaw), Math.min(1, dt * .7)); mv = true; }
@@ -218,7 +242,7 @@ const World = (() => {
       if (m === 'walk' || m === 'run' || m === 'jog') { const k = m === 'walk' ? .6 : 1; aL = [step * k, 0, .2]; aR = [-step * k, 0, -.2]; lL = [-step * k]; lR = [step * k]; by += Math.abs(Math.cos(t * (m === 'walk' ? 8 : 11))) * (m === 'walk' ? .05 : .16); br = m === 'run' ? .14 : 0; hy *= .4; }
       if (m === 'bike') { const w = t * 9; aL = [-1.25, 0, .05]; aR = [-1.25, 0, -.05]; lL = [-.75 + Math.sin(w) * .5]; lR = [-.75 - Math.sin(w) * .5]; by = .98; bz = -.22; br = .55; hr = -.4; hy = 0; b.wf.userData.k.children.concat(b.wb.userData.k.children).forEach(o => o.type); b.wf.userData.k.rotation.z -= dt * 9; b.wb.userData.k.rotation.z -= dt * 9; }
       if (m === 'swim') { const w = t * 4; by = .12 + Math.sin(t * 2) * .03; bz = -.4; br = 1.42; hr = -1; hy = Math.sin(w) * .4; b.aL.rotation.x = -w % 6.283; b.aR.rotation.x = (-w - Math.PI) % 6.283; aL = null; lL = [Math.sin(t * 13) * .25]; lR = [-Math.sin(t * 13) * .25]; }
-      if (m === 'lie') { by = .66; bz = .12; br = -1.5; hr = .1; hy = 0; aL = [-.5, 0, .3]; aR = [-.5, 0, -.3]; }
+      if (m === 'lie') { by = .66; bz = .12; br = -1.5; hr = .62; hy = 0; aL = [-.5, 0, .3]; aR = [-.5, 0, -.3]; }
       if (m === 'zen') { by = .5 + (calm ? 0 : Math.sin(t * 1.3) * .07); aL = [-.75, 0, .75]; aR = [-.75, 0, -.75]; lL = [-1.45, 0, -.75]; lR = [-1.45, 0, .75]; hy = 0; }
       if (m === 'eat') { const k = Math.max(0, Math.sin(t * 1.6)); aR = [-1 - k * 1.1, 0, .25 * k]; hr = .15 - k * .2; }
       if (m === 'fix') { by = .34; br = .4; aL = [-1.2 + step * .2, 0, 0]; aR = [-1.2 - step * .3, 0, 0]; lL = [-.5]; lR = [.3]; }
@@ -228,7 +252,10 @@ const World = (() => {
       if (m === 'party') { aL = [0, 0, 2.5 + Math.sin(t * 7) * .3]; aR = [0, 0, -2.5 + Math.sin(t * 7) * .3]; by += Math.abs(Math.sin(t * 5)) * .25; if (!calm && Math.random() < dt * 12) burst(1); }
       if (S.wave > 0) { S.wave -= dt; if (aL && m !== 'lie') aR = [0, 0, -2.5 + Math.sin(t * 14) * .35]; }
       if (S.jump > 0) { S.jump = Math.max(0, S.jump - dt); by += Math.sin((1 - S.jump / .9) * Math.PI) * 1.1; }
-      if (aL) { g(b.aL, ...aL); g(b.aR, ...aR); } g(b.lL, ...lL); g(b.lR, ...lR); g(b.head, hr, hy, 0); const q = Math.min(1, dt * 10); b.body.position.y += (by - b.body.position.y) * q; b.body.position.z += (bz - b.body.position.z) * q; b.body.rotation.x += (br - b.body.rotation.x) * q;
+      if (aL) { g(b.aL, ...aL); g(b.aR, ...aR); } g(b.lL, ...lL); g(b.lR, ...lR); { // he looks towards whoever is watching, when his hands are not busy
+        const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), a = Math.atan2(V().crossVectors(S.f, c).dot(S.u), S.f.dot(c)), w = E.on || G.on ? 0 : { bike: .3, run: .45, jog: .5, walk: .5, eat: .7, stand: .8, depart: .8, party: .9, write: .6, fix: .5, gaze: .25 }[m] || 0; hy = hy * (1 - w) + Math.max(-1.05, Math.min(1.05, a)) * w; }
+      const mood = m === 'lie' ? 'sleep' : S.wave > 0 || S.jump > 0 || m === 'party' ? 'joy' : m === 'zen' ? 'sleep' : S.tired ? 'tired' : (m === 'run' || m === 'bike') && t % 9 > 4.5 ? 'hard' : 'calm'; b.face.set(mood, t % 3.7 < .13); if (G.on) gFace.set(S.wave > 0 ? 'joy' : 'calm', (t + 1.3) % 4.3 < .13);
+      g(b.head, hr, hy, 0); const q = Math.min(1, dt * 10); b.body.position.y += (by - b.body.position.y) * q; b.body.position.z += (bz - b.body.position.z) * q; b.body.rotation.x += (br - b.body.rotation.x) * q;
     }
     function burst(n) { const up = S.u; for (const c of conf) { if (n <= 0) break; if (c.l > 0) continue; n--; c.l = 1.6 + Math.random(); c.m.visible = true; c.m.position.copy(up).multiplyScalar(R + 1.8); c.v.copy(up).multiplyScalar(2 + Math.random() * 2.4).add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(3.4)); } }
     function tick(dt, still) {
@@ -243,14 +270,14 @@ const World = (() => {
       guest(dt); const W = G.on ? G : S;
       const h = S.mode === 'swim' ? .03 : S.act === 'zen' && S.on ? .27 : .02; b.g.position.copy(S.u).multiplyScalar(R + h); b.g.quaternion.copy(basis(S.u, S.f)); pose(dt);
       S.zoom += (S.tz - S.zoom) * Math.min(1, dt * 5); S.cd.addScaledVector(W.u, -S.cd.dot(W.u)).normalize();
-      if (!still && !G.on && S.act !== 'zen' && S.act !== 'party') { const vw = S.on && /shoes|garden|cook|diary|study|stars|mail|lab|build|use|explore/.test(S.act) ? 2 : S.on ? .85 : 1.3, w = S.f.clone().applyAxisAngle(S.u, vw), w2 = S.f.clone().applyAxisAngle(S.u, -vw), g = w.dot(S.cd) >= w2.dot(S.cd) - .02 ? w : w2; S.cd.lerp(g, S.snapCam ? 1 : 1 - Math.exp(-dt * .9)); S.snapCam = false; }
+      if (!still && !G.on && S.act !== 'zen' && S.act !== 'party') { const vw = S.on && /shoes|garden|cook|diary|study|stars|mail|lab|build|use|explore/.test(S.act) ? 1.45 : S.on ? .62 : .9, w = S.f.clone().applyAxisAngle(S.u, vw), w2 = S.f.clone().applyAxisAngle(S.u, -vw), g = w.dot(S.cd) >= w2.dot(S.cd) - .02 ? w : w2; S.cd.lerp(g, S.snapCam ? 1 : 1 - Math.exp(-dt * .9)); S.snapCam = false; }
       if (S.cd.lengthSq() < 1e-4) S.cd.copy(W.f); S.cd.normalize();
-      const asp = cam.aspect, dist = (asp < 1 ? 11.5 : 9.2) * S.zoom, d = S.cd.clone().applyAxisAngle(W.u, S.yaw), tgt = W.u.clone().multiplyScalar(R + .9);
+      const asp = cam.aspect, dist = (asp < 1 ? 9.6 : 8.1) * S.zoom, d = S.cd.clone().applyAxisAngle(W.u, S.yaw), tgt = W.u.clone().multiplyScalar(R + (S.low += ((!G.on && (S.mode === 'swim' || S.mode === 'lie') ? .15 : .95) - S.low) * (S.cp ? Math.min(1, dt * 3) : 1)));
       const far = Math.max(0, Math.min(1, (S.zoom - 1.6) / 2)); tgt.multiplyScalar(1 - far * .85);
       const cp = tgt.clone().addScaledVector(d, Math.cos(S.pitch) * dist).addScaledVector(W.u, Math.sin(S.pitch) * dist), first = !S.cp; S.cp = S.cp || cp.clone(); S.tg = S.tg || tgt.clone(); S.up = S.up || W.u.clone(); const k = first || still ? 1 : 1 - Math.exp(-dt * 5); S.cp.lerp(cp, k); S.tg.lerp(tgt, k); S.up.lerp(W.u, k).normalize(); if (S.cp.length() < R + 1) S.cp.setLength(R + 1);
       if (E.on) eyeCam(dt, W); else { cam.position.copy(S.cp); cam.up.copy(S.up); cam.lookAt(S.tg); } gst.visible = G.on && !E.on;
       const right = E.on ? V().crossVectors(E.s, W.u) : V(1, 0, 0).applyQuaternion(cam.quaternion), dy = day(), arc = (S.hour - 6) / 14 * Math.PI, el = Math.max(.35, Math.sin(arc)); sun.position.copy(E.on ? tgt : S.tg).addScaledVector(W.u, el * 20).addScaledVector(right, Math.cos(arc) * -14 - 4).addScaledVector(E.on ? E.s : d, E.on ? -7 : 7); sun.target.position.copy(W.u).multiplyScalar(R); sun.intensity = .4 + dy * .5; sun.color.set(0x9db4ff).lerp(new T.Color(S.hour > 17 || S.hour < 8 ? 0xffd2a8 : 0xfff4e0), dy); hemi.intensity = .42 + dy * .06; hemi.color.set(0x8c9cf0).lerp(new T.Color(0xffffff), dy); hemi.groundColor.set(0x3a3f78).lerp(new T.Color(0xd8bd94), dy);
-      glow.forEach((m, i) => m.emissiveIntensity = m === glass ? .2 + (1 - dy) * .5 : .15 + (1 - dy) * 1.1); starM.opacity = 1 - dy * .85; sky();
+      glow.forEach((m, i) => m.emissiveIntensity = m === glass ? .2 + (1 - dy) * .5 : .15 + (1 - dy) * 1.1); FIG.forEach(m => m.emissiveIntensity = .1 + (1 - dy) * .3); starM.opacity = 1 - dy * .85; sky();
       const back = V(0, 0, -1).applyQuaternion(cam.quaternion), cu = V(0, 1, 0).applyQuaternion(cam.quaternion); earth.position.copy(cam.position).addScaledVector(back, 150).addScaledVector(right, asp < 1 ? 17 : 46 * Math.min(1.2, asp / 1.6)).addScaledVector(cu, asp < 1 ? 28 : 27); earth.rotation.y = S.t * .03; earth.scale.setScalar(asp < 1 ? .62 : .8);
       blades.rotation.z = S.t * .9; moon2.position.copy(cam.position).addScaledVector(back, 70).addScaledVector(right, asp < 1 ? -9 : -25).addScaledVector(cu, asp < 1 ? 17 : 11); moon2.rotation.y = S.t * .05; homeMoon.position.copy(cam.position).addScaledVector(back, 90).addScaledVector(right, asp < 1 ? 9 : 27).addScaledVector(cu, asp < 1 ? 16 : 17); homeMoon.quaternion.copy(cam.quaternion);
       if (E.on) { const up = (o, dist, side, h) => o.position.copy(cam.position).add(E.s.clone().applyAxisAngle(W.u, side).multiplyScalar(Math.cos(h)).addScaledVector(W.u, Math.sin(h)).multiplyScalar(dist)); const l = !G.on && S.mode === 'lie' ? 1 : 0; up(earth, 150, -.38 + l * .2, -.06 + l); up(moon2, 70, .7, l * .8); up(homeMoon, 90, -.38, -.04 + l); homeMoon.quaternion.copy(cam.quaternion); }
@@ -265,9 +292,12 @@ const World = (() => {
     return {
       S, setActivity, burst, build, scene, memories, hide(on) { b.g.visible = !on; }, gear(s, b) { SHOE.color.copy(lin(s)); FRAME.color.copy(lin(b)); },
       resize() { size(canvas.clientWidth || 1, canvas.clientHeight || 1); shift(); }, offset(x, y) { S.dx = x; S.dy = y; shift(); },
-      frame(dt, blind) { tick(dt); if (!blind) ren.render(sc, cam); },
+      frame(dt, blind) { tick(dt); if (blind) return; ren.render(sc, cam); if (!this.auto) return;
+        // sharp on good screens; a phone that can't keep up gets a slightly softer picture instead of a jerky one
+        const n = performance.now(), d = n - (Q.at || n); Q.at = n; if (d > 0 && d < 250) { Q.sum += d; if (++Q.n === 60) { const v = Q.sum / 60; Q.n = Q.sum = 0; if (v > 27 && Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .8); ren.setPixelRatio(Q.pr); this.resize(); } } } },
       react(k) { S.wave = 2.2; if (k !== 'wave' && S.mode !== 'lie') S.jump = .9; if (k === 'gift' && !calm) burst(18); },
       eyes, lookBy, E,
+      info: () => ren.info.render,
       travelling: () => !S.on, G,
       walk(on, home) { if (on === G.on) return; eyes(false); G.on = on; gst.visible = on; G.to = null; G.dir = [0, 0]; if (on) { const c = S.cd.clone().applyAxisAngle(S.u, S.yaw), x = V().crossVectors(S.u, c).normalize(); G.u.copy(S.u).applyAxisAngle(x, .15).applyAxisAngle(S.u, .5).normalize(); clear(G.u); if (home) G.u.copy(ll(43, 196)); G.f.copy(home ? P.home : S.u).sub(G.u); if (home) { S.cd.copy(G.f).multiplyScalar(-1); S.yaw = 0; S.cp = S.tg = S.up = null; } G.f.addScaledVector(G.u, -G.f.dot(G.u)).normalize(); G.dir = [0, 0]; } },
       // walk to the place on the ground that was tapped
@@ -275,7 +305,7 @@ const World = (() => {
       // the closest thing the visitor can look at
       near() { if (!G.on) return null; let best = null, bd = 5.5; const see = (id, c, a, extra) => { const e = ang(G.u, c) / D2R - a - (extra || 0); if (e < bd) { bd = e; best = id; } }; if (b.g.visible) see('bobby', S.u, 2.5, 1.5); SPOT.forEach(s => see(...s)); if (!CAMP && pst.visible) see('post', post0, 3); if (CAMP) see('gate', P.goal, 5); else for (const id in OPT) if (!/trees|forest|lamps|buoys|moon2|roof/.test(id) && OPT[id][0].visible) see(id, SITE[id][0], id === 'gate' ? 5 : SITE[id][2]); return best; },
       bobbySeen: () => b.g.visible && !G.on || b.g.visible && ang(G.u, S.u) < .62,
-      headXY() { const p = S.u.clone().multiplyScalar(R + (S.mode === 'bike' ? 2.4 : S.mode === 'lie' || S.mode === 'swim' ? 1.1 : 2.1)).project(cam); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight, p.z < 1]; },
+      headXY() { const p = S.u.clone().multiplyScalar(R + (S.mode === 'bike' ? 2.7 : S.mode === 'lie' ? 1.75 : S.mode === 'swim' ? 1.45 : 2.4)).project(cam); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight, p.z < 1]; },
       hit(x, y) { if (E.on && !G.on) return false; const r = new T.Raycaster(); r.setFromCamera({ x: x / canvas.clientWidth * 2 - 1, y: 1 - y / canvas.clientHeight * 2 }, cam); return r.intersectObject(b.g, true).length > 0; },
       snap(w, h) { const ey = E.on && { ...E, f: E.f.clone(), s: E.s.clone() }; eyes(false); const go = G.on; G.on = false; gst.visible = false; const pr = ren.getPixelRatio(), oc = S.cp, ot = S.tg, z = S.zoom, ozt = S.tz; ren.setPixelRatio(1); cam.clearViewOffset(); size(w, h); S.zoom = S.tz = Math.min(S.tz, 1) * .82; S.cp = S.tg = null; tick(.0001, true); ren.render(sc, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, 0); G.on = gst.visible = go; S.cp = oc; S.tg = ot; S.zoom = z; S.tz = ozt; ren.setPixelRatio(pr); this.resize(); if (ey) { eyes(true); Object.assign(E, ey); } return c; }
     };
