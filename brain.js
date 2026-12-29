@@ -36,14 +36,13 @@ const Brain = (() => {
     nap: ['His body said stop, and for once he listened.', 'Twenty minutes. Maybe forty.'],
     diary: ['Otherwise he forgets what was funny.'],
     stars: ['Some people down there are getting up to train tomorrow too.', 'Earth looks small from here. It helps.'],
-    rswim: ['And they are off.', 'Forty swimmers, one lake.'], rbike: ['He promised to start calmly on the bike. He is trying.'], rrun: ['Almost there. He is taking it one lamp post at a time.'],
+    rswim: ['And he is off.', 'Down on Earth they are starting too. He waved.'], rbike: ['He promised to start calmly on the bike. He is trying.'], rrun: ['Almost there. He is taking it one lamp post at a time.'],
     travel: ['The suitcase is packed. Mostly with shoes.'],
     party: ['Medal on, shoes off, big smile.']
   };
   const cache = {};
   /* Målet er at blive professionel. 0 = begynder, 1 = verdensklasse. Med plateauer undervejs.
      Hans form: bliver ved med at stige, hurtigst i starten. Små tilbageslag koster lidt og hentes ind igen. */
-  const races = w => w === 2 || w > 2 && rng(w * 53 + 1)() < .42 && !races(w - 1);
   const BACK = [['a cold', ['He has a cold, so he is resting until he is well again.', 'Tea, a blanket and no training. The bike can wait.'], 'I have a cold, so no training until I am well again. I sneezed inside the helmet, and there is no good way to deal with that.'],
     ['a grumpy calf', ['His calf is sore, so he is taking days off until it is fine.', 'No running on a sore calf. He is reading instead.'], 'My calf is sore, so I am taking days off until it feels normal again. Training will still be there.'],
     ['a silly fall', ['He tipped over on the bike, almost standing still. The helmet did its job, and he is taking a few quiet days.', 'He forgot to unclip. Now he is sitting down on purpose.'], 'I tipped over on the bike, almost standing still, because I forgot to unclip. The helmet did its job. I am fine, and I am taking a few quiet days anyway.']];
@@ -73,7 +72,7 @@ const Brain = (() => {
       const r = rng(k * 61 + 7), fat = mean(D.map(d => d.fat1)), over = Math.max(0, fat - 56) * .12;
       g = (g - over) * (A.m || 1) * (1 + .035 * HAB.filter(h => h.from <= k).length) * (.85 + r() * .3) * b.luck0;
       ST[k] = { g, fat, sick: D.some(d => d.back) }; X[k + 1] = Math.max(0, X[k] + g);
-      if ((k + 1) % BL === 0) choose(k + 1);
+      if ((k + 1) % BL === 0) choose(k + 1); pickRace(k + 1);
     }
   }
   BLK[0].luck0 = 1;
@@ -90,20 +89,36 @@ const Brain = (() => {
   /* Rigtige løb, cykler, sko og nyheder fra Jorden (real.json). Han vælger selv, hvad han kigger på, og siger kun det, der står i "fact". */
   let real = [];
   const hash = t => [...t].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) >>> 0, one = (t, m) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, m), stamp = d => Date.parse(d + 'T00:00:00Z');
-  const setReal = o => { real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), off: !!x.off })); };
+  const setReal = o => { X.length = 1; ST.length = GO.length = HAB.length = CARRY.length = 0; BLK.length = 1; BLK[0].ratio = null; for (const k in cache) delete cache[k]; G.n = FIRST; G.s = null; G.ev = {}; real = (o && Array.isArray(o.items) ? o.items : []).filter(x => x && x.id && x.name && x.fact && stamp(x.from) > 0 && ['race', 'bike', 'shoe', 'news'].includes(x.type)).map(x => ({ id: one(x.id, 60), type: x.type, name: one(x.name, 60), fact: one(x.fact, 160), date: stamp(x.date) > 0 ? x.date : '', where: one(x.where, 60), source: /^https:\/\/[^\s"'<>]+$/.test(x.source) ? x.source : '', from: stamp(x.from), dist: x.dist, begin: Date.parse(x.start) || 0, offAt: x.off === true ? 1 : stamp(x.off) || 0 })); };
   const days = (n, date) => Math.round((stamp(date) - start(n)) / DAY);
-  const known = n => real.filter(x => !x.off && x.from <= start(n) && (x.type !== 'race' || x.date && days(n, x.date) > 0));
+  const known = n => real.filter(x => !(x.offAt && x.offAt <= start(n)) && x.from <= start(n) && (x.type !== 'race' || x.date && days(n, x.date) > 0));
   const likes = (n, type) => known(n).filter(x => !type || x.type === type).map(x => ({ ...x, away: x.date ? days(n, x.date) : null, like: rng(hash(x.id) % 99991)() })).sort((a, b) => b.like - a.like);
   function earth(n) {
-    const r = rng(n * 23 + 19), l = likes(n); if (!l.length || r() > .2) return ''; const x = l[Math.floor(r() * r() * l.length)];
+    const r = rng(n * 23 + 19), l = likes(n); if (n < 15 || !l.length || r() > .2) return ''; const x = l[Math.floor(r() * r() * l.length)];
     return x.type === 'race' ? `Looked at a race on Earth: ${x.name}${x.where ? ', ' + x.where : ''}. ${x.fact} It is ${x.away} of my days away. I am only looking. For now.` : x.type === 'news' ? `News from Earth: ${x.fact}` : `Spent a while looking at the ${x.name}. ${x.fact} I didn’t buy anything. I just looked, for a long time.`;
   }
   /* Et tilbageslag er mere sandsynligt, når han har været træt */
-  const back = w => { if (w < 3 || races(w)) return null; sim(w); const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 3 + Math.floor(r() * 2) } : null; };
+  const back = w => { if (w < 3) return null; sim(w); for (let i = -3; i < 10; i++) if (raceOn(w * 7 + i)) return null; const r = rng(w * 71 + 3), f = ST[w - 1].fat; return r() < clamp((f - 34) * .011, .05, .5) ? { b: BACK[Math.floor(r() * 3)], s: 1 + Math.floor(r() * 2), e: 3 + Math.floor(r() * 2) } : null; };
   const approach = n => { const w = Math.floor(Math.max(0, n) / 7), i = Math.floor(w / BL); sim(i * BL); const V = b => ({ day: b.from * 7, key: b.k, title: TRY[b.k].t, why: TRY[b.k].why, worked: b.ratio == null ? null : b.good, result: b.ratio == null ? '' : b.good ? TRY[b.k].ok : TRY[b.k].no }); return { now: { ...V(BLK[i]), worked: null, result: '' }, past: BLK.slice(0, i).map(V).reverse(), habits: HAB.filter(h => h.from <= i * BL).map(h => TRY[h.k].t), tired: BLK[i].tired, ill: BLK[i].ill }; };
-  const RACE = { s: { n: 'sprint', f: .5, l: .55, at: 9 }, o: { n: 'Olympic distance', f: 1, l: 1, at: 9 }, h: { n: 'half distance', f: 2.12, l: 1.12, at: 9 }, f: { n: 'full distance', f: 4.4, l: 1.7, at: 6 } };
-  const raceOf = w => { if (w < 0 || !races(w)) return null; const x = rng(w * 41 + 9)(), v = level(w * 7 + 6); return RACE[v < .13 ? 's' : v < .36 ? x < .5 ? 's' : 'o' : v > .55 && x < .12 ? 'f' : x < .25 ? 's' : x < .65 ? 'o' : 'h']; };
-  const nextRace = n => { for (let w = Math.floor(Math.max(0, n) / 7); ; w++) { const t = raceOf(w); if (t && w * 7 + 6 >= n) return { n: w * 7 + 6, name: t.n, start: start(w * 7 + 6) + t.at / 24 * DAY }; } };
+  const RACE = { sprint: { n: 'sprint', f: .5, l: .55, at: 9 }, olympic: { n: 'Olympic distance', f: 1, l: 1, at: 9 }, half: { n: 'half distance', f: 2.12, l: 1.12, at: 9 }, full: { n: 'full distance', f: 4.4, l: 1.7, at: 6 } };
+  /* Kun løb, der findes i virkeligheden (real.json). Han vælger selv ét i god tid, når det passer til hans niveau, og rejser til det på den rigtige dato. */
+  const GO = [], raceDay = x => Math.round(((x.begin || stamp(x.date) + 8 * 36e5) - T0) / DAY - 9 / 24), LEAD = { sprint: 140, olympic: 150, half: 230, full: 380 };
+  const live = (g, n) => !g.offAt || g.offAt > start(Math.min(n, g.n));
+  const goalAt = n => GO.find(g => g.chosen <= n && g.n >= n && live(g, n)) || null, raceOn = n => GO.find(g => g.n === n && live(g, n)) || null;
+  const lately = n => GO.filter(g => g.n < n && live(g, g.n)).pop() || null;
+  function pickRace(w) { /* højst ét løb ad gangen, og først når kroppen er med */
+    const n = w * 7; if (w < 3 || goalAt(n)) return; const done = GO.filter(g => g.n < n && live(g, g.n)), had = d => done.some(g => g.dist === d), lv = 1 - Math.exp(-X[w] / TAU);
+    const ok = known(n).filter(x => x.type === 'race' && RACE[x.dist] && !done.some(g => g.id === x.id)).map(x => ({ ...x, n: raceDay(x) })).filter(x => x.n - n >= LEAD[x.dist] * (done.length ? .75 : 1) && x.n - n < 900
+      && (x.dist === 'sprint' || x.dist === 'olympic' && had('sprint') || x.dist === 'half' && had('olympic') && lv > .2 || x.dist === 'full' && had('half') && lv > .4));
+    if (!ok.length) return; const RK = ['sprint', 'olympic', 'half', 'full'], score = x => rng(hash(x.id) % 99991)() * .5 - (x.n - n) / 400 + RK.indexOf(x.dist) * .25 * Math.min(1, done.length) - (had(x.dist) ? .15 : 0);
+    const x = ok.sort((a, b) => score(b) - score(a))[0]; GO.push({ id: x.id, name: x.name, where: x.where, date: x.date, fact: x.fact, source: x.source, dist: x.dist, offAt: x.offAt, n: x.n, chosen: n, first: !done.length });
+  }
+  const nextRace = n => { n = Math.max(0, n); sim(Math.floor(n / 7)); const g = goalAt(n); return g && { ...g, distance: RACE[g.dist].n, away: g.n - n, earthDays: Math.max(0, Math.round((stamp(g.date) - Math.floor(start(n) / 864e5) * 864e5) / 864e5)), start: start(g.n) + RACE[g.dist].at / 24 * DAY, phase: phase(n) }; };
+  /* Hvor er han på vejen mod løbet? */
+  const phase = n => { const p = lately(n), g = goalAt(n), D = g ? g.n - n : 999, w = Math.floor(n / 7); return p && n - p.n <= (p.dist === 'full' ? 14 : p.dist === 'half' ? 9 : 5) ? 'recover' : D <= (g && /half|full/.test(g.dist) ? 14 : 9) ? 'taper' : w % BL === 3 ? 'easy' : D <= 75 ? 'build' : 'base'; };
+  const PH = { base: { t: 'Building the base', hard: .75, vol: .9, x: 'Mostly easy sessions, a little of everything, and the same days off as always.' }, build: { t: 'Getting specific', hard: 1.15, vol: 1.15, x: 'A few harder sessions, longer rides, and practising the change from bike to run.' }, easy: { t: 'An easier week', hard: .4, vol: .7, lim: -8, x: 'Shorter sessions and more sleep, so the body can catch up with the plan.' }, taper: { t: 'Resting up for the race', hard: .4, vol: .55, lim: -10, two: .5, x: 'Less training every day. It feels wrong, and it is right.' }, recover: { t: 'Recovering', hard: 0, vol: .5, lim: -16, two: .3, x: 'Slow and short, or nothing at all. The race is done, and the couch is part of the plan.' } };
+  /* Egne test cirka hver fjerde uge. De er ikke løb. */
+  const testOn = n => { const w = Math.floor(n / 7); if (n % 7 !== 6 || w % BL !== 3) return ''; for (let i = -10; i < 16; i++) if (raceOn(n + i)) return ''; return ['run5', 'tri', 'swim1', 'bike20'][Math.floor(w / BL) % 4]; };
   const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s % 60).padStart(2, '0')}`; };
   const dist = (k, d) => k === 'swim' && d < 1 ? `${Math.round(d * 1000)} metres` : `${+d.toFixed(1)} km`;
 
@@ -111,16 +126,16 @@ const Brain = (() => {
   function week(w) {
     if (cache[w]) return cache[w]; sim(w);
     const r = rng(w * 97 + 5), rc = pick(r, ['swim', 'bike', 'run']), days = [];
-    let fat = w ? CARRY[w - 1] : 20, crush = rc, last = ''; const lv0 = level(w * 7), A = TRY[BLK[Math.floor(w / BL)].k], entry = raceOf(w), sick = back(w);
+    let fat = w ? CARRY[w - 1] : 20, crush = rc, last = ''; const lv0 = level(w * 7), A = TRY[BLK[Math.floor(w / BL)].k], sick = back(w);
     if (A.crush) crush = A.crush;
     for (let i = 0; i < 7; i++) {
-      const n = w * 7 + i, lv = lv0, wx = WEATHER[Math.floor(r() * WEATHER.length)], d = { n, food: { m: FOOD.m[(w + i) % 4], r: FOOD.r[(w * 3 + i * 3) % 4], a: FOOD.a[(w * 2 + i) % 5] }, i, wx: wx[0], wxName: wx[1], crush, acts: [], fat0: fat, level: lv, work: [] };
+      const n = w * 7 + i, entry = raceOn(n) && RACE[raceOn(n).dist], eve = raceOn(n + 1), test = testOn(n), P = PH[phase(n)], lv = lv0, wx = WEATHER[Math.floor(r() * WEATHER.length)], d = { n, food: { m: FOOD.m[(w + i) % 4], r: FOOD.r[(w * 3 + i * 3) % 4], a: FOOD.a[(w * 2 + i) % 5] }, i, wx: wx[0], wxName: wx[1], crush, acts: [], fat0: fat, level: lv, work: [] };
       let mood = clamp(76 - fat * .28 + r() * 22);
       const add = (k, h, why) => { d.acts.push({ k, s: h, why: why || pick(r, WHY[k]) }); };
       const eat = k => `${d.food[k][0][0].toUpperCase()}${d.food[k][0].slice(1)}. ${d.food[k][1]}`;
       const work = (hard, no) => {
         const o = n === 0 ? 'run' : ['swim', 'bike', 'run'].map(k => ({ k, v: r() * 1.1 + (k === crush ? .55 : 0) - (k === last ? .7 : 0) - (k === no ? 9 : 0) - (k === 'run' && fat > 55 ? .5 : 0) - (k === 'bike' && wx[0] === 'dust' ? .3 : 0) })).sort((a, b) => b.v - a.v)[0].k;
-        const km = KM[o], x = r() * (hard ? 1 : .7), raw = mix(mix(km[0], km[2], lv), mix(km[1], km[3], lv), x), dist = o === 'swim' ? Math.round(raw * 20) / 20 : +raw.toFixed(1), slow = (hard ? 1.04 : 1.2) + r() * .05;
+        const km = KM[o], x = r() * (hard ? 1 : .7), raw = (n < 15 ? 1 : P.vol) * mix(mix(km[0], km[2], lv), mix(km[1], km[3], lv), x), dist = o === 'swim' ? Math.round(raw * 20) / 20 : +raw.toFixed(1), slow = (hard ? 1.04 : 1.2) + r() * .05;
         const min = Math.round(({ swim: dist * mix(1620, 840, lv), run: dist * mix(372, 216, lv), bike: dist * 3600 / mix(24, 39, lv) })[o] * slow / 60);
         let why = o === crush ? pick(r, [`He has been in love with ${SPORT[o]} all week.`, `In his head, it is ${SPORT[o]} week.`])
           : o !== last && last ? `His legs were tired of ${SPORT[last]}, so he chose ${SPORT[o]}.` : pick(r, ['He just felt like it.', 'Gut feeling. It is right about half the time.']);
@@ -129,18 +144,24 @@ const Brain = (() => {
       };
       add('sleep', 0);
       const wake = +(5.4 + r() * 1.5).toFixed(2), bed = +(21.2 + r() * 1.3 + (A.bed || 0)).toFixed(2), sit = () => r() < .72 ? add('zen', wake) : add('stretch', wake, 'He skipped meditation today. His head was already awake.');
-      if (i === 6 && entry) {
-        const t = entry, sec = Math.round((11400 - 5000 * lv + fat * 5 + r() * 420 - 120) * t.f), sp = [.17, .52, .275].map(x => Math.round(sec * x * (.975 + r() * .05)));
-        d.race = { sec, f: t.f, of: 40, first: w === 2, place: clamp(Math.round(1 + 37 * Math.pow(1 - lv, 1.35) + r() * 8 - 5), 1, 40), name: t.n, at: t.at, time: clock(sec), split: { swim: clock(sp[0]), bike: clock(sp[1]), run: clock(sp[2]) } };
+      if (entry) {
+        const t = entry, G0 = raceOn(n), sec = Math.round((11400 - 5000 * lv + fat * 5 + r() * 420 - 120) * t.f), sp = [.17, .52, .275].map(x => Math.round(sec * x * (.975 + r() * .05)));
+        d.race = { sec, f: t.f, id: G0.id, name: G0.name, where: G0.where, date: G0.date, distance: t.n, first: G0.first, at: t.at, time: clock(sec), split: { swim: clock(sp[0]), bike: clock(sp[1]), run: clock(sp[2]) } };
         if (t.f > 4) { add('coffee', 4.4, 'Porridge, banana and nerves. It is going to be a long one.'); add('rswim', 6); add('rbike', 7.2); add('rrun', 12.8); add('party', 16.8); add('coffee', 17.8, 'Two dinners. Both of them good.'); }
         else { sit(); add('coffee', 7, 'Porridge, banana and nerves.'); add('rswim', 9); add('rbike', 9 + 1.5 * t.l); add('rrun', 9 + 4 * t.l); add('party', 9 + 6 * t.l); add('coffee', 10.5 + 6 * t.l, 'Cake. It is good cake.'); add('nap', 18); } add('diary', 19.5); add('stars', 20.3); add('sleep', bed);
-        d.kind = 'race'; fat += 30 * t.l; mood = clamp(98 - d.race.place * .5);
+        d.kind = 'race'; fat += 30 * t.l; mood = clamp(88 + r() * 10);
+      } else if (test) {
+        const T = { run5: ['run', 5], swim1: ['swim', 1], bike20: ['bike', 20] }[test], f = 1 + r() * .02 + fat * .0003, sec = { run5: mix(1830, 840, lv), swim1: mix(1590, 690, lv), bike20: 72000 / mix(24.5, 46, lv) };
+        sit(); add('coffee', 7.2, eat('m')); d.kind = 'test'; d.test = { key: test };
+        if (T) { const x = sec[test] * f; add(T[0], 9, 'A test of his own, not a race. Warm up first, then go, then a long cool-down.'); d.work.push({ k: T[0], dist: T[1], hard: true, min: Math.round(x / 60), best: [test, x] }); d.test.name = { run5: '5 km run', swim1: '1 km swim', bike20: '20 km bike' }[test]; d.test.time = clock(x); add('coffee', 10.7, eat('r')); }
+        else { const W = [['swim', .5], ['bike', 15], ['run', 3]], x = Math.round((sec.swim1 * .5 + sec.bike20 * .75 + sec.run5 * .6) * 1.12 * f + 240); W.forEach(([k, q], j) => { add(k, [9, 9.6, 10.6][j], ['A practice triathlon, just for himself. First the swim.', 'Second part. He put his helmet on before anything else.', 'Third part. His legs think they are still cycling.'][j]); d.work.push({ k, dist: q, hard: j === 1, min: Math.round([sec.swim1 * .5, sec.bike20 * .75, sec.run5 * .6][j] * 1.1 / 60) }); }); d.test.name = 'practice triathlon'; d.test.time = clock(x); add('coffee', 11.4, eat('r')); }
+        add('stretch', 13); add('nap', 14, 'Tests make him sleepy.'); add('mail', 16); add('coffee', 18, eat('a')); add('diary', 19.3); add('stars', 20.3); add('sleep', bed); fat += 20;
       } else {
         sit(); add('coffee', 7.2, eat('m'));
-        if (i === 5 && entry) d.entry = entry.n;
+        if (eve) d.entry = eve.name;
         const ill = sick && i >= sick.s && i < sick.e; if (ill) d.back = sick.b;
-        const rest = ill || n > 0 && !(i === 5 && entry) && (fat > 62 + (A.lim || 0) || (fat > 46 + (A.lim || 0) && r() < .3)), easy = i === 5 && !!entry;
-        d.kind = ill ? 'back' : rest ? 'rest' : easy ? 'easy' : n > 0 && !(sick && i >= sick.e) && !(w && i < 2 && races(w - 1)) && (days[i - 1]?.kind !== 'hard' || A.hard > .7) && r() < (A.hard || .55) ? 'hard' : 'normal';
+        const lim = (A.lim || 0) + (P.lim || 0), rest = ill || n > 0 && !eve && (fat > 62 + lim || (fat > 46 + lim && r() < .3)), easy = !!eve;
+        d.kind = ill ? 'back' : rest ? 'rest' : easy ? 'easy' : n > 0 && !(sick && i >= sick.e) && (days[i - 1]?.kind !== 'hard' || A.hard > .7) && r() < (A.hard || .55) * (n < 15 ? 1 : P.hard) ? 'hard' : 'normal';
         const free = ['lab', 'fix', 'mail', 'stretch', 'nap', 'garden', 'cook', 'shoes', 'fix', 'cook'], used = [];
         const by = { shoes: 'running shoes', fix: 'bikes', cook: 'food', garden: 'food', lab: 'health and sleep', stretch: 'health and sleep', nap: 'health and sleep' };
         const fr = h => { const o = free.filter(k => !used.includes(k)).map(k => [k, by[k] ? care(by[k], w) : .3]); let x = r() * o.reduce((a, b) => a + b[1], 0), k = o[o.length - 1][0]; for (const [n, v] of o) if ((x -= v) < 0) { k = n; break; } used.push(k); add(k, h); };
@@ -148,7 +169,7 @@ const Brain = (() => {
         else {
           const a = work(d.kind === 'hard'); add(a[0], 8.5, a[1]); add('coffee', 10.7, eat('r')); fr(12);
           if (easy) { fr(14); add('fix', 16, 'The bike has to be ready for tomorrow. He is washing it twice.'); }
-          else if (r() > mix(.4, 1.4, Math.min(1, lv * 8)) * (A.two || 1)) { fr(14); fr(16.2); }
+          else if (r() > mix(.4, 1.4, Math.min(1, lv * 8)) * (A.two || 1) * (P.two || 1)) { fr(14); fr(16.2); }
           else { const b = work(false, a[0]); add(b[0], 14, b[1]); fr(16.2); }
         }
         add('coffee', 18, eat('a')); add('diary', 19.3); add('stars', 20.3); add('sleep', bed);
@@ -166,7 +187,7 @@ const Brain = (() => {
     return { n, h, d, i, a, next: nx, prog: (h - a.s) / (a.e - a.s),
       fat: Math.round(d.fat0 + (d.fat1 - d.fat0) * awake),
       en: Math.round(clamp(h < 6 ? 45 + h * 8 : 95 - awake * 52 - d.fat0 * .18 + (a.k === 'coffee' ? 8 : 0))),
-      mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : d.i === 5 && h > 7 && d.entry ? 1 : null };
+      mood: Math.round(d.mood), race: d.race && h < d.race.at ? 0 : h > 7 && d.entry ? 1 : null };
   }
   /* Små afstikkere undervejs, så der sker noget på et kort besøg. De ændrer hverken planen eller dagbogen. */
   const SIDE = { mail: 'Quick look in the mailbox. You never know.', garden: 'He just wants to say hi to the broccoli.', shoes: 'He walked past the shoe wall and got stuck.', stretch: 'Two minutes on the mat. His hips asked nicely.', fix: 'He heard the noise again. From over here.', coffee: 'A small snack. A medium snack.', stars: 'Checking if Earth is still there.' };
@@ -192,7 +213,7 @@ const Brain = (() => {
     shoes: 'Spent an hour at the shoe wall. Bought nothing. I think.',
     dust: 'The stardust got into everything, including the chain.', meteor: 'Shooting stars all day. I wished for new legs.', sol: 'The solar storm confused my watch. Apparently I ran at 400 km/h.',
     end: ['Good night to all of you down there.', 'Again tomorrow.', 'That is all there is to say about that.', 'I am tired in the right way.', 'My legs are sore. The normal kind, the kind that passes.', 'Nobody saw it. That is perfectly fine.', 'Turning off the lamp now.', 'On Earth, five hours went by today. Here it was a whole day. I got more done than you, but I also ate more.', 'Almost five of my days fit into one of yours. That is a lot of breakfasts.'],
-    eve: 'I signed up for a race tomorrow, {x}. I have laid out my kit three times.'
+    eve: 'Tomorrow is the day: {x}. I have laid out my kit three times, and I am going to bed early.'
   };
   const NEW = { swim: ['Swam {d}. It took breaks. I mean, I did.', '{d} in the water. I am learning to breathe out under water. It is harder than it sounds.', 'Swam {d}. A log overtook me. There are no trees by the lake, so I don’t know where it came from.'], bike: ['Rode {d}. My legs asked who had signed them up for this.', '{d} on the bike. Learned that saddles are a lifestyle.', 'Rode {d} and waved at a rock, because I thought it was another cyclist.'], run: ['Ran {d}. Walked a bit of it, but in a sporty way.', '{d} of running. Started too fast, so I walked for a while and tried again, slower.', 'Ran {d}. Slowed down twice so I could keep humming.'] };
   /* Et spørgsmål til dem, der kigger forbi */
@@ -202,25 +223,27 @@ const Brain = (() => {
     const d = day(n), r = rng(n * 31 + 7), out = [];
     let title;
     if (d.race) {
-      const p = d.race.place, x = d.race;
-      title = x.first ? 'My first race' : p === 1 ? 'I won' : p <= 3 ? 'On the podium' : p <= 20 ? 'Moving up' : 'I finished';
-      out.push(`Race day, ${x.name}. ${x.time} in total: ${x.split.swim} in the water, ${x.split.bike} on the bike and ${x.split.run} on the run. ${ord(p)} out of ${x.of}.`);
-      out.push(x.first ? 'I have never been so happy about a number that big. I did all three on the same day, and I smiled for most of it.' : p === 1 ? 'I waited for someone to say it was a mistake. Nobody did.' : p <= 3 ? 'I stood on the box and didn’t know what to do with my arms.' : p <= 20 ? 'Started the bike a bit too fast, so I took the run calmly. I will try to remember that.' : 'Many people were faster than me. I said well done to all of them, and I meant it for most of them.');
+      const x = d.race; title = x.first ? 'My first race' : x.name;
+      out.push(`Race day: ${x.name}${x.where ? ', ' + x.where : ''}. I am not in the results, I only have my own watch, and it said ${x.time}: ${x.split.swim} in the water, ${x.split.bike} on the bike and ${x.split.run} on the run.`);
+      out.push(x.first ? 'All those easy days turned into this one. I did all three on the same day, and I smiled for most of it.' : pick(r, ['Started the bike a bit too fast, so I took the run calmly. I will try to remember that.', 'The easy week before was the hardest part. The race was the reward.', 'I found my rhythm late, but I found it. The best kilometre was the last one.', 'My legs had opinions on the run. We talked it through.'])); out.push('Now a few days of nothing much.');
       if (L[d.wx]) out.push(L[d.wx]);
     } else {
       out.push(pick(r, L.open));
       if (n === 0) { out[0] = 'I live on a moon now, and I have decided to become a professional triathlete. I start as a beginner. I own one bike, one pair of shoes and a lot of confidence.'; title = 'The first day'; }
       if (d.back) { title = 'A step back'; out.push(d.back[2]); }
       if (d.kind === 'rest') { title = pick(r, ['Day off', 'Nothing', 'The shoes stayed put']); out.push(pick(r, L.rest)); }
-      d.work.forEach((w, i) => { const fresh = n < 45 && r() < .7; out.push(pick(r, fresh ? NEW[w.k] : L[w.k]).replace('{d}', dist(w.k, w.dist))); if (!i && !fresh) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
+      if (!d.test) d.work.forEach((w, i) => { const fresh = n < 45 && r() < .7; out.push(pick(r, fresh ? NEW[w.k] : L[w.k]).replace('{d}', dist(w.k, w.dist))); if (!i && !fresh) { const x = pick(r, w.hard ? L.hard : L.easy); if (x) out.push(x); } });
+      if (d.test) { title = d.test.key === 'tri' ? 'Practice triathlon' : 'Test day'; out.push(d.test.key === 'tri' ? `I did all three in a row today, just for me. A practice triathlon, ${d.test.time} in total. It is not a race, but I clapped anyway.` : `Test of the month: ${d.test.name} in ${d.test.time}. It is only me against last time, and I warmed up well before.`); }
       title = title || (!d.work[0] ? 'Nothing' : d.work[0].hard ? pick(r, ['It hurt a little', 'A bit faster', 'One of the hard ones']) : ({ swim: pick(r, ['Cold water', 'Laps']), bike: pick(r, ['Around the moon', 'Headwind']), run: pick(r, ['Dust on my shoes', 'In circles']) })[d.work[0].k]);
       const f = d.acts.filter(a => a.s > 8 && a.s < 17.5 && 'lab fix mail stretch nap garden cook shoes'.includes(a.k))[0];
       if (f) out.push(L[f.k]);
       if (d.topic) out.push(pick(r, ['Read about {t} all afternoon. No regrets.', 'Still thinking about {t}. I think it is becoming a thing.', 'Learned something new about {t}. Said it out loud, even though I was alone.']).replace('{t}', d.topic));
       if (L[d.wx] && r() < .8) out.push(L[d.wx]);
       out.push(pick(r, ['Had {f} for dinner.', 'Dinner: {f}. I went back for seconds.', 'Made {f}. Half is for tomorrow, if it survives the evening.']).replace('{f}', d.food.a[0]));
-      if (d.i === 5 && d.entry) out.push(L.eve.replace('{x}', d.entry));
+      if (d.entry) out.push(L.eve.replace('{x}', d.entry));
     }
+    { const g = nextRace(n); if (g && g.chosen === n) { title = 'I picked a race'; out.push(`I have picked a race: ${g.name}, ${g.dist === 'sprint' ? 'a sprint' : g.dist === 'olympic' ? 'an Olympic distance race' : `a ${g.distance} race`}${g.where ? ' in ' + g.where : ''}. ${g.fact} It is ${g.earthDays} Earth days away, which is ${g.away} days for me. I will take the rocket down there. Now I just have to learn how to do it.`); }
+      else if (g && g.away > 1 && n % 7 === 0 && !d.back) out.push(`${g.away} of my days to ${g.name}, ${g.earthDays} on Earth. ${PH[g.phase].t}: ${PH[g.phase].x[0].toLowerCase() + PH[g.phase].x.slice(1)}`); }
     if (n > 0 && n % (7 * BL) === 0) { const a = approach(n), p = a.past[0]; out.push(`I looked back at the last four weeks, where I tried ${p.title}. ${p.result} From now on I am trying ${a.now.title}. ${a.now.why}`); if (d.kind !== 'back') title = p.worked ? 'New plan' : 'Lesson learned'; }
     const e = earth(n); if (e) out.push(e);
     gear(Math.max(G.n, n + 1)); out.push(...G.ev[n] || []);
@@ -247,20 +270,20 @@ const Brain = (() => {
   const G = { n: FIRST, s: null, b: null, ev: {}, steps: [], long: {}, best: {}, races: [], sum: {}, goal: 0 };
   /* Vejen til pro: hvert trin skal vises i et løb, så det er ikke givet, at han når det */
   const under = (k, m) => (R, g) => !!g.best[k] && g.best[k].sec < m * 60, far = (k, m) => (R, g) => g.long[k] >= m;
-  const won = (R, k, p) => R.slice(-k).filter(r => r.place <= p).length;
+  const fin = (d, m) => R => R.some(r => r.distance === d && (!m || r.sec < m * 60)), pace = R => R.slice(-3).length === 3 && R.slice(-3).every(r => r.sec / r.f < 7500);
+  /* Trinnene kan nås i vilkårlig rækkefølge. Løb er altid rigtige løb, resten er træning og egne test. */
   const PATH = [
-    ['Ride 20 km in one go', 'Beginner', far('bike', 20)], ['Finish a race', 'Finisher', R => R.length > 0], ['Run 5 km in one go', 'Finisher', far('run', 5)], ['Swim 1 km in one go', 'Finisher', far('swim', 1)],
-    ['Ride 30 km in one go', 'Finisher', far('bike', 30)], ['Finish an Olympic distance', 'Olympic finisher', R => R.some(r => r.f >= 1)], ['Swim 1.5 km in one go', 'Olympic finisher', far('swim', 1.5)], ['Run 10 km in one go', 'Olympic finisher', far('run', 10)],
-    ['Run 5 km in under 26 minutes', 'Olympic finisher', under('run5', 26)], ['Finish in the top half', 'Solid age-grouper', R => R.some(r => r.place <= 20)], ['Ride 40 km in one go', 'Solid age-grouper', far('bike', 40)], ['Run 5 km in under 24 minutes', 'Solid age-grouper', under('run5', 24)],
-    ['Finish a half distance', 'Half distance finisher', R => R.some(r => r.f > 2)], ['Swim 1 km in under 20 minutes', 'Half distance finisher', under('swim1', 20)], ['Finish in the top ten', 'Strong age-grouper', R => R.some(r => r.place <= 10)], ['Run 5 km in under 21 minutes', 'Strong age-grouper', under('run5', 21)],
-    ['Ride 50 km in one go', 'Strong age-grouper', far('bike', 50)], ['Stand on a podium', 'Podium finisher', R => R.some(r => r.place <= 3)], ['Run 5 km in under 19 minutes', 'Podium finisher', under('run5', 19)], ['Win a race', 'Race winner', R => R.some(r => r.place === 1)],
-    ['Finish a full distance', 'Race winner', R => R.some(r => r.f > 4)], ['Get three podiums in five races', 'Elite amateur', R => won(R, 5, 3) >= 3], ['Go under two hours at the Olympic distance', 'Elite amateur', R => R.some(r => r.f === 1 && r.sec < 7200)], ['Run 5 km in under 17 minutes', 'Elite amateur', under('run5', 17)], ['Win three of ten races and earn a pro licence', 'Pro', R => won(R, 10, 1) >= 3]];
+    ['Ride 20 km in one go', far('bike', 20)], ['Pick a real race', (R, g) => !!nextRace(g.n) || R.length > 0], ['Run 5 km in one go', far('run', 5)], ['Do a practice triathlon', (R, g) => g.tri > 0], ['Swim 1 km in one go', far('swim', 1)], ['Ride 30 km in one go', far('bike', 30)], ['Run 5 km in under 29 minutes', under('run5', 29)],
+    ['Finish a real race', R => R.length > 0, 'Finisher'], ['Swim 1.5 km in one go', far('swim', 1.5)], ['Run 5 km in under 26 minutes', under('run5', 26)], ['Run 10 km in one go', far('run', 10)], ['Finish an Olympic distance race', fin('Olympic distance'), 'Olympic finisher'],
+    ['Ride 40 km in one go', far('bike', 40)], ['Run 5 km in under 24 minutes', under('run5', 24), 'Solid age-grouper'], ['Swim 1 km in under 20 minutes', under('swim1', 20)], ['Finish a half distance race', fin('half distance'), 'Half distance finisher'], ['Ride 20 km in under 35 minutes', under('bike20', 35)],
+    ['Run 5 km in under 21 minutes', under('run5', 21), 'Strong age-grouper'], ['Ride 50 km in one go', far('bike', 50)], ['Finish a full distance race', fin('full distance'), 'Full distance finisher'], ['Swim 1 km in under 15 minutes', under('swim1', 15)], ['Run 5 km in under 19 minutes', under('run5', 19), 'Very strong age-grouper'],
+    ['Go under two hours and ten minutes in an Olympic distance race', fin('Olympic distance', 130), 'Elite amateur'], ['Run 5 km in under 17 minutes', under('run5', 17), 'Elite amateur'], ['Do three real races in a row at a professional pace', pace, 'Pro']];
   const STEP = { swim: [.5, 1, 1.5, 2, 3, 3.8], bike: [20, 30, 40, 50, 60], run: [3, 5, 8, 10, 15, 20] }, BEST = { run5: '5 km run', swim1: '1 km swim', bike20: '20 km bike' };
   const shoe = (n, r, o) => { let m, c; do m = pick(r, SHOES); while (o && m === o.name); do c = pick(r, COLS); while (o && c[0] === o.colName); return { name: m, colName: c[0], col: c[1], km: 0, life: 260 + r() * 420, since: n, why: pick(r, SW) }; };
   const bike = (n, r, o) => { let m, c; do m = pick(r, BIKES); while (o && m === o.name); do c = pick(r, COLS); while (o && c[0] === o.colName); return { name: m, colName: c[0], col: c[1], km: 0, life: 1500 + r() * 3200, since: n, why: pick(r, BW) }; };
   function gear(n) {
     n = Math.max(n, FIRST); if (n < G.n) { G.n = FIRST; G.s = null; }
-    if (!G.s) { G.s = { ...shoe(FIRST, rng(11)), why: 'It is his only pair, so they do everything. Even dinner.' }; G.b = { ...bike(FIRST, rng(12)), name: 'Tuesday', why: 'Second-hand and slightly too big. It came with a bell.' }; G.long = { swim: 0, bike: 0, run: 0 }; G.sum = { swim: 0, bike: 0, run: 0 }; G.best = {}; G.races = []; G.goal = 0; G.steps = []; }
+    if (!G.s) { G.s = { ...shoe(FIRST, rng(11)), why: 'It is his only pair, so they do everything. Even dinner.' }; G.b = { ...bike(FIRST, rng(12)), name: 'Tuesday', why: 'Second-hand and slightly too big. It came with a bell.' }; G.long = { swim: 0, bike: 0, run: 0 }; G.sum = { swim: 0, bike: 0, run: 0 }; G.best = {}; G.races = []; G.goal = 0; G.tri = 0; G.steps = []; G.rank = 'Beginner'; }
     for (; G.n < n; G.n++) {
       const d = day(G.n), ev = G.ev[G.n] = [];
       d.work.forEach(w => {
@@ -268,16 +291,17 @@ const Brain = (() => {
         const o = G.long[w.k]; if (w.dist > o) { const m = STEP[w.k].filter(x => o < x && w.dist >= x).pop(); G.long[w.k] = w.dist; if (m && o) ev.push(`It is the first time I have ${({ swim: 'swum', bike: 'ridden', run: 'run' })[w.k]} ${dist(w.k, m)} or more in one go.`); }
         if (w.best) { const [k, sec] = w.best, b = G.best[k]; if (!b || sec < b.sec) { if (b && b.sec - sec > 4) ev.push(`New personal best, ${BEST[k]}: ${clock(sec)}. The old one was ${clock(b.sec)}.`); G.best[k] = { name: BEST[k], sec, time: clock(sec), n: G.n, first: b ? b.first : clock(sec) }; } }
       });
-      if (d.race) { const x = d.race, o = G.races.filter(q => q.name === x.name).sort((a, b) => a.sec - b.sec)[0]; if (o) ev.push(x.sec < o.sec ? `That is ${clock(o.sec - x.sec)} faster than my best ${x.name} so far.` : `My best ${x.name} is still ${o.time}. Not every day is that day.`);
+      if (d.race) { const x = d.race, o = G.races.filter(q => q.distance === x.distance).sort((a, b) => a.sec - b.sec)[0]; if (o) ev.push(x.sec < o.sec ? `That is ${clock(o.sec - x.sec)} faster than my best ${x.distance} so far.` : `My best ${x.distance} is still ${o.time}. Not every day is that day.`);
         G.races.push({ n: G.n, ...x }); G.s.km += 10 * x.f; G.b.km += 40 * x.f; G.sum.swim += 1.5 * x.f; G.sum.bike += 40 * x.f; G.sum.run += 10 * x.f; }
-      while (PATH[G.goal] && PATH[G.goal][2](G.races, G)) { const g = PATH[G.goal++]; G.steps.push({ n: G.n, title: g[0], rank: g[1] }); ev.push(g[1] === 'Pro' ? 'And then the letter came. I have a professional licence. I read it four times, and then I went to bed at ten, as always.' : `One more step on the way to turning pro: ${g[0].toLowerCase().replace('olympic', 'Olympic')}. Done.`); }
+      if (d.test && d.test.key === 'tri') G.tri++;
+      PATH.forEach((g, i) => { if (G.steps.some(q => q.i === i) || !g[1](G.races, G)) return; G.steps.push({ i, n: G.n, title: g[0] }); if (g[2]) G.rank = PATH.filter((q, j) => q[2] && G.steps.some(z => z.i === j)).pop()[2]; ev.push(g[2] === 'Pro' ? 'And that was the last step. I am a professional triathlete, at least on this moon. I read the whole list again from the top, and then I went to bed at ten, as always.' : `One more step on the way to turning pro: ${g[0].toLowerCase().replace('olympic', 'Olympic')}. Done.`); });
       if (G.s.km > G.s.life) { const o = G.s; G.s = shoe(G.n + 1, rng(G.n * 7 + 3), o); ev.push(`My shoes, ${o.name}, made it to ${Math.round(o.km)} km and got to retire. I chose ${G.s.name} in ${G.s.colName}.`); }
       if (G.b.km > G.b.life) { const o = G.b; G.b = bike(G.n + 1, rng(G.n * 5 + 9), o); ev.push(`Rebuilt the bike all evening. It is ${G.b.colName} now, and its name is ${G.b.name}. ${o.name} is hanging on the wall.`); }
     }
     return { shoe: { ...G.s }, bike: { ...G.b } };
   }
   /* Hans udvikling til og med dagen før n: længste ture, personlige rekorder, løb og kilometer i alt */
-  const progress = n => { gear(n); return { n: Math.max(n, FIRST), level: Math.round(level(n) * 100), longest: { ...G.long }, best: { ...G.best }, races: G.races.slice(), total: { ...G.sum }, next: nextRace(n), rank: G.goal ? PATH[G.goal - 1][1] : 'Beginner', step: G.goal, steps: PATH.length, done: G.steps.slice(), goal: PATH[G.goal] ? PATH[G.goal][0] : 'Stay curious' }; };
+  const progress = n => { gear(n); return { n: Math.max(n, FIRST), level: Math.round(level(n) * 100), longest: { ...G.long }, best: { ...G.best }, races: G.races.slice(), total: { ...G.sum }, next: nextRace(n), phase: { key: phase(n), title: PH[phase(n)].t, text: PH[phase(n)].x }, rank: G.rank, step: G.steps.length, steps: PATH.length, done: G.steps.slice(), goal: (PATH.find((g, i) => !G.steps.some(q => q.i === i)) || ['Stay curious'])[0] }; };
   /* Interesser, som ejeren giver ham. Hvornår og hvor meget han dyrker dem, vælger han selv. */
   let ints = [];
   const setInterests = a => { ints = a.filter(x => x && x.name && +x.t > 0); for (const k in cache) delete cache[k]; };
